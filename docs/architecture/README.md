@@ -1,5 +1,11 @@
 # Arquitectura y entrega de la integración de Ignis
 
+> Las fases y sus informes de verificación son documentación histórica de desarrollo.
+> Para la release vigente, consultar [v1.0.0](../releases/1.0.0.md),
+> [operación y recuperación](operations.md) y [almacenamiento](vault-storage.md).
+> Los números de esquema y las reglas de migración de cada fase no sustituyen
+> la compatibilidad documentada para la release.
+
 La entrega actual se describe en [Historia de entrega](delivery.md), con su
 [referencia](delivery-reference.json) y verificación final. Las fases, inventarios y
 mediciones anteriores se conservan como evidencia histórica, no como el estado

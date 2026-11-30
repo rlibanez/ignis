@@ -1,3 +1,224 @@
+<h1 align="center"><img src="images/ignis.png" alt="" width="40" height="40"> Ignis</h1>
+
+<p align="center">Self-hosted Obsidian in your browser, with accounts, private vaults and controlled sharing.</p>
+
+<p align="center"><img src="docs/images/preview.webp" alt="Obsidian running in a browser through Ignis" width="560"></p>
+
+**Ignis v1.0.0** is the first release of this independent multi-user fork of
+[Nystik-gh/ignis](https://github.com/Nystik-gh/ignis). It keeps the upstream editor
+and compatibility shim, adding authentication, ownership, permissions and sharing.
+The fork has its own releases; this version is based on upstream **0.9.0** and
+is tested with **Obsidian 1.14.4**.
+
+[Release notes](docs/releases/1.0.0.md) · [Changelog](CHANGELOG.md) ·
+[Operation and recovery](docs/architecture/operations.md) ·
+[Report an issue](https://github.com/rlibanez/ignis/issues)
+
+## Screenshots
+
+Click a screenshot to view it at full size. On GitHub, use Ctrl/Cmd+click or
+middle-click to open it in another tab.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/images/01_login.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/01_login.png" alt="Sign in" width="280"></a><br>
+      <strong>Sign in</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/images/02_account.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/02_account.png" alt="Account settings" width="280"></a><br>
+      <strong>Account settings</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/images/03_manage-users.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/03_manage-users.png" alt="User management" width="280"></a><br>
+      <strong>User management</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/images/04_create-user.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/04_create-user.png" alt="Create a user" width="280"></a><br>
+      <strong>Create a user</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/images/05_share-resource.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/05_share-resource.png" alt="Share a resource" width="280"></a><br>
+      <strong>Share a resource</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/images/06_shared-resources.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/06_shared-resources.png" alt="Manage shared access" width="280"></a><br>
+      <strong>Manage shared access</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/images/07_shared-history.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/07_shared-history.png" alt="Sharing history" width="280"></a><br>
+      <strong>Sharing history</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/images/08_shared-by-me.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/08_shared-by-me.png" alt="Sharing sidebar" width="280"></a><br>
+      <strong>Sharing sidebar</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/images/09_vault-manager.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/09_vault-manager.png" alt="Vault manager" width="280"></a><br>
+      <strong>Vault manager</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="docs/images/10_import-vault.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/10_import-vault.png" alt="Import vaults" width="280"></a><br>
+      <strong>Import vaults</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/images/11_export-vault.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/11_export-vault.png" alt="Export vaults" width="280"></a><br>
+      <strong>Export vaults</strong>
+    </td>
+    <td align="center" width="33%">
+      <a href="docs/images/12_device-settings.png?raw=true" target="_blank" rel="noopener noreferrer"><img src="docs/images/12_device-settings.png" alt="Device settings" width="280"></a><br>
+      <strong>Device settings</strong>
+    </td>
+  </tr>
+</table>
+
+## Features
+
+### Accounts and access
+
+- Local sign-in, persistent sessions, sign-out, password changes and administrator-assisted password resets.
+- Optional OpenID Connect sign-in, account linking and controlled automatic provisioning, with configurable provider branding.
+- Initial administrator setup through the web or local CLI. Administrators can create, edit, disable and delete users, manage email verification and close sessions.
+- Separate instance administration and vault access: being an administrator does not automatically grant access to another user's vaults.
+- Per-user permission to install or restore community plugins, disabled by default for ordinary users and limited to their own vaults.
+
+### Private vaults and sharing
+
+- Create, open, rename, delete and refresh vaults; import existing content and transfer ownership to another member.
+- Stable vault identities and owner-scoped storage: `VAULT_ROOT/<username>/<vault>`. Different users can have vaults with the same display name.
+- Vault memberships with reader, editor and owner roles.
+- Share individual files or folders with read-only or read/write access. Recipients can mount shared resources in their own vaults, and owners can change or revoke access.
+- Live updates and permission changes across connected clients, with shared-file indicators and confirmation before deleting shared content.
+- Owner-only sharing history showing who granted, changed or revoked access and when. History records access changes, not note edits or reads.
+
+### Import and export
+
+- Import a local folder or ZIP, including automatic detection of multiple vaults, individual names, selections and exclusions.
+- Restore Obsidian settings independently of community plugins. Plugins can be omitted, restored without configuration, or restored with their data and activation state, subject to installation permission.
+- Export one or several owned vaults as a ZIP, each in its own top-level folder, with separate choices for Obsidian settings and community plugins.
+- Exclude resources shared with you, account data and sharing permissions from vault exports. Vault ZIPs are portable content copies, not full server backups.
+
+### Browser, PWA and mobile
+
+- Native Obsidian editor, themes, snippets, workspaces, core plugins and compatible community plugins.
+- Responsive Ignis dialogs for phones, tablets and desktop, including the same account and sharing tools with or without an open vault.
+- Installable PWA, browser/back-button navigation, tab reordering and consistent last-vault restoration.
+- Incoming text, links and files through supported share-target clients, including Android, with a vault and destination picker.
+- English and Spanish Ignis screens, configurable application name, and light, dark or automatic system theme for Ignis-owned screens.
+- Vault-owner plugin trust preferences independent of the permission to install plugins; browser trust decisions survive sign-out/sign-in on the same client.
+
+### Saving and operation
+
+- Coordinated background reads that leave capacity for opening notes, bounded caches and optional write coalescing for slower storage.
+- Pending-save protection on sign-out and recovery downloads for unconfirmed changes.
+- Structured logs with client information for local and OIDC sign-in, configurable log rotation, and separate product, upstream, Obsidian and database schema versions.
+- Local administration, consistent identity database snapshots, and documented backup/recovery procedures.
+
+## Install with Docker Compose
+
+```sh
+git clone git@github.com:rlibanez/ignis.git
+cd ignis
+git checkout v1.0.0
+cp .env.example .env
+```
+
+Edit `.env` for your deployment, then download the image and start:
+
+```sh
+docker compose pull ignis
+docker compose up -d
+```
+
+The root Compose file uses **`ghcr.io/rlibanez/ignis:1.0.0`**, without building
+from source. The image supplies Node and npm; no host Node installation is required.
+Compose reads `.env` to resolve the image tag and the variables explicitly listed
+in the service's `environment` block. Changing the configuration requires recreating
+the service.
+To build from source instead, use the explicit
+[local build override](docker-compose.build.yml) described in [versioning](docs/development/versioning.md).
+Obsidian is downloaded from its official source on first start and is not bundled
+in the repository or image.
+
+The defaults allow HTTP only on localhost. For production, configure HTTPS,
+`IGNIS_PUBLIC_ORIGIN` and `IGNIS_TRUSTED_PROXIES` before exposing the service.
+An [example for an existing Traefik deployment](apps/ignis-server/examples/traefik/docker-compose.yml)
+is included; its environment values and initial setup secret must be supplied.
+
+Create the first administrator interactively:
+
+```sh
+docker compose exec ignis npm run auth -- bootstrap
+```
+
+Alternatively, set a one-time `IGNIS_INITIAL_ADMIN_KEY` or
+`IGNIS_INITIAL_ADMIN_KEY_FILE`, complete `/setup`, then remove the key and recreate
+the container. Never reuse the example as an Internet-facing HTTP deployment.
+See [.env.example](.env.example) for configuration and
+[operation and recovery](docs/architecture/operations.md) for storage, backups and troubleshooting.
+
+## Updating and bringing existing vaults
+
+Read the [v1.0.0 compatibility and update notes](docs/releases/1.0.0.md#updating-and-compatibility)
+before replacing an existing installation. Back up both the identity data and vault
+files from the same stopped state, together with your deployment configuration.
+Only explicitly recognized database schemas are upgraded; incompatible databases
+are rejected without being reset. Version numbers alone do not establish compatibility.
+
+An upstream installation or older flat vault directory is not adopted automatically.
+Keep the original installation intact, set up fresh data and vault roots, create
+accounts and import the content through Ignis. Imported content receives new vault
+identities; this does not migrate accounts, memberships or sharing permissions.
+
+## Limits and compatibility
+
+- Use HTTPS in production. Server-side filesystem access remains part of the administrator's trust boundary.
+- Community plugins run client-side with access to that user's session. Shared recipients must not execute community code installed by another account; plugin code and activation lists are restricted to the vault owner.
+- Browser support for Electron/Node APIs is incomplete. Plugins requiring native modules or external processes may not work; compatibility with all plugins is not promised.
+- Embeds in shared notes need accessible attachments. Pasting an image into a recipient's private vault root does not share it with the owner of the note.
+- Exported settings/plugin data may contain private information. Keep ZIP copies private; use a full server backup to preserve accounts and permissions.
+- The tested Obsidian runtime is 1.14.4. Upstream's notes for other runtimes are not a compatibility claim for this fork.
+
+## Development and releases
+
+Use Node **22.23.4** (`.nvmrc`), or the Node **24.22.1** CI configuration:
+
+```sh
+npm ci
+npm run lint
+npm test
+npm run build
+```
+
+See [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md),
+[versioning](docs/development/versioning.md) and the
+[local release procedure](docs/development/releasing.md).
+Fork issues belong in [rlibanez/ignis](https://github.com/rlibanez/ignis/issues).
+The original upstream documentation remains useful for editor features; follow
+this fork's instructions for authentication and deployment.
+
+## Credits and license
+
+Built on [Ignis by Nystik-gh](https://github.com/Nystik-gh/ignis), with the upstream
+contributors' work and notices preserved below. Licensed under
+[GNU AGPL v3.0](LICENSE). Ignis is independent of Dynalist Inc. and Obsidian;
+Obsidian source code, binaries and assets are not distributed with this project.
+See [LEGAL.md](LEGAL.md).
+
+<details>
+<summary>Original upstream README — Ignis 0.9.0 (expand)</summary>
+
+The following is the complete upstream README from commit
+[`5703ec8`](https://github.com/Nystik-gh/ignis/commit/5703ec8ac880e9910233fdbc5715ad7650ea1c2c).
+It describes the original project; deployment and support links in this section
+refer to upstream.
+
 <section>
   <h3 align="center"><img src="images/ignis.png" alt="" width="40" height="40" align="absmiddle"> Ignis</h3>
 
@@ -37,25 +258,34 @@ Ignis is under active development as my daily driver for note taking. It's still
 
 ## Quick start
 
-This fork includes local/OIDC authentication, users, authorized vaults and shared resources. Build it from this repository using its root `docker-compose.yml`:
+Run Ignis with Docker Compose. Use the following compose file for a basic setup.
 
-```sh
-cp .env.example .env
-# Configure .env for your deployment before starting.
-docker compose up -d --build
+```yaml
+services:
+  ignis:
+    image: nobbe/ignis:latest
+    ports:
+      - "8080:8080"
+    environment:
+      # match these to your host user (run: id)
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - ./vaults:/vaults
+      - ./data:/app/data
+      - obsidian-app:/app/obsidian-app
+    restart: unless-stopped
+
+volumes:
+  obsidian-app:
 ```
 
-The example configuration permits HTTP only on localhost for development. Use HTTPS in production, set `IGNIS_PUBLIC_ORIGIN` to the exact public origin and trust only your own reverse proxy through `IGNIS_TRUSTED_PROXIES`.
+Save it as `docker-compose.yml`, then run `docker compose up -d` and open `http://localhost:8080`. The first start pulls Obsidian from its official source, so give it a minute or two. With no vaults yet, Ignis opens the vault manager to create your first one.
 
-Create the first administrator through the interactive local CLI:
+> [!IMPORTANT]
+> Before exposing Ignis to other machines, put authentication in front of it and serve it over HTTPS. It has no built-in auth, so anyone who reaches an open instance can read and write the whole vault, and outside a secure context (HTTPS, or `localhost`) the browser disables features Ignis needs. See [Remote access](https://ignis.thiefling.com/docs/security/remote-access/) and [Authentication](https://ignis.thiefling.com/docs/security/authentication/).
 
-```sh
-docker compose exec ignis npm run auth -- bootstrap
-```
-
-Alternatively, enable one-time web setup with a fresh `IGNIS_INITIAL_ADMIN_KEY` as documented in `.env.example`, then remove it after setup. Use a clean installation with the current schema; older development databases are rejected without being erased. Obsidian assets are downloaded from the official source on first start.
-
-See the [architecture](docs/ARCHITECTURE.md) and [operation and recovery guide](docs/architecture/operations.md) for this fork. The upstream [documentation](https://ignis.thiefling.com/docs/) remains useful for the original editor and plugin features, but its deployment instructions do not configure this fork's authentication.
+Full setup and configuration are in the [deploy guide](https://ignis.thiefling.com/docs/server/deploy/); the rest of the [documentation](https://ignis.thiefling.com/docs/) covers settings, security, and operations.
 
 ## Variants
 
@@ -115,7 +345,4 @@ This work falls under the interoperability provisions of [Directive 2009/24/EC](
 
 This project exists because its author uses Obsidian daily and wants to access it from a browser. There is no intent to harm Obsidian, Dynalist Inc., or their business. If you are a representative of Dynalist Inc. and wish to discuss this project, please reach out: ignis@thiefling.com
 
-### Fork versioning
-
-This fork uses its own release version alongside the upstream Ignis and Obsidian versions. See
-[versioning and Docker build metadata](docs/development/versioning.md).
+</details>

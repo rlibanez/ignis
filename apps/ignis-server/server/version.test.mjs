@@ -37,12 +37,15 @@ it('serves the same immutable metadata as asset URLs and keeps Obsidian distinct
   expect(version.getVersion()).toBe(`${info.semver}+${info.build}`);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
-it('tags the fork image for a local build',()=>{
+it.each([null,'example/ignis'])('tags the fork image for a local build with registry override %s',image=>{
  const {root}=fixture(),capture=path.join(root,'captured.json'),docker=path.join(root,'docker');
  fs.writeFileSync(docker,`#!${process.execPath}\nrequire('node:fs').writeFileSync(process.env.VERSION_CAPTURE,JSON.stringify(process.argv.slice(2)));\n`,{mode:0o755});
- execFileSync(process.execPath,[path.resolve('apps/ignis-server/scripts/build-image.js')],{env:{...process.env,PATH:root+path.delimiter+process.env.PATH,VERSION_CAPTURE:capture,IGNIS_IMAGE:'example/ignis'},stdio:'pipe'});
+ const env={...process.env,PATH:root+path.delimiter+process.env.PATH,VERSION_CAPTURE:capture};
+ delete env.IGNIS_IMAGE;
+ if(image)env.IGNIS_IMAGE=image;
+ execFileSync(process.execPath,[path.resolve('apps/ignis-server/scripts/build-image.js')],{env,stdio:'pipe'});
  const args=JSON.parse(fs.readFileSync(capture,'utf8'));
- expect(args).toContain('example/ignis:'+require('../../../package.json').version);
+ expect(args).toContain((image || 'ghcr.io/rlibanez/ignis')+':'+require('../../../package.json').version);
  expect(args).not.toContain('--push');
 });
 

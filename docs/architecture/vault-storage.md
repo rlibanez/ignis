@@ -1,6 +1,6 @@
 # Almacenamiento de bóvedas por propietario
 
-Las instalaciones nuevas con esquema 3 utilizan:
+Las instalaciones de Ignis 1.0.0 (esquema de identidad 2) utilizan:
 
 ```text
 VAULT_ROOT/
@@ -66,9 +66,12 @@ por un administrador del host no forma parte del contrato de operaciones del
 proceso; las comprobaciones de rutas, identidad e integridad rechazan estados
 inseguros detectados. No se siguen enlaces ni se sobrescriben destinos observados.
 
-No se realiza migración del antiguo almacenamiento plano. El esquema 3 exige una
-instalación limpia; se conserva el almacenamiento anterior y se utiliza el
-importador para incorporar los datos que se quieran recuperar.
+No se realiza migración del antiguo almacenamiento plano. La actualización
+limitada de esquemas reconocidos 1/4 a 2 solo añade el historial de compartición;
+no mueve archivos ni adopta bóvedas. Una instalación upstream o incompatible
+necesita raíces nuevas: se conserva el almacenamiento anterior y se utiliza el
+importador para incorporar copias del contenido. Consultar
+[las notas de actualización](../releases/1.0.0.md#updating-and-compatibility).
 
 ## Validación
 

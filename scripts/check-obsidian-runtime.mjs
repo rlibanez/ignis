@@ -104,12 +104,19 @@ try{
    catch(error){console.error(native,client.errors,await client.run(`document.querySelector('.modal.mod-settings')?.innerText`));throw error;}
    assert.equal(await client.run(`(()=>{
     const before=document.body.classList.contains('theme-dark');
-    const button=[...document.querySelectorAll('.setting-item')].find(row=>row.querySelector('.setting-item-name')?.textContent==='Ignis screen theme').querySelector('button');
-    button.click();
+    const select=document.querySelector('select[aria-label="Ignis screen theme"]');
+    if(JSON.stringify([...select.options].map(option=>option.value))!==JSON.stringify(['dark','light','system']))return false;
+    select.value='light';select.dispatchEvent(new Event('change'));
     return IgnisUiEnvironment.theme(window)==='light' &&
       document.body.classList.contains('theme-dark')===(${native}?before:false) &&
-      button.textContent==='Dark mode';
-   })()`),true,'external theme toggles without changing the vault theme');
+      IgnisUiEnvironment.themePreference(window)==='light' && select.value==='light';
+   })()`),true,'external theme selector changes Ignis screens without changing the vault theme');
+   await client.call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
+   await client.run(`{const select=document.querySelector('select[aria-label="Ignis screen theme"]');select.value='system';select.dispatchEvent(new Event('change'));}`);
+   assert.equal(await client.run(`IgnisUiEnvironment.themePreference(window)==='system' && IgnisUiEnvironment.theme(window)==='light'`),true,'automatic theme follows the light system preference');
+   await client.call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
+   assert.equal(await client.run(`IgnisUiEnvironment.theme(window)`),'dark','automatic theme follows system changes');
+   await client.run(`{const select=document.querySelector('select[aria-label="Ignis screen theme"]');select.value='light';select.dispatchEvent(new Event('change'));}`);
    assert.equal(await client.run(`document.querySelector('select[aria-label="Interface mode"]').dataset.uiComponent==='DropdownComponent'`),native);
    assert.equal(await client.run(`(()=>{
      const select=document.querySelector('select[aria-label="Interface mode"]'),style=getComputedStyle(select);

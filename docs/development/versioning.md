@@ -16,17 +16,52 @@ Los manifiestos de plugins usan el formato SemVer `1.0.0+build`.
 
 ## Docker
 
+La instalación normal usa una imagen publicada en GHCR, sin construcción local:
+
 ```sh
-docker compose up -d --build
+cp .env.example .env
+# Configurar .env para el despliegue antes de continuar.
+docker compose pull ignis
+docker compose up -d
 ```
 
-Docker ejecuta Node y npm dentro de la etapa de compilación. Las imágenes
-publicadas usan la versión del fork como etiqueta, por ejemplo
-`rlibanez/ignis:1.0.0`.
+El Compose principal utiliza `ghcr.io/rlibanez/ignis:${IGNIS_VERSION:-1.0.0}`.
+Compose lee `.env` para resolver la etiqueta y los valores que el servicio pasa
+explícitamente mediante `environment`. Las variables del shell tienen prioridad
+en esa interpolación; `--env-file otra-ruta` permite elegir otro archivo.
+Recrear el servicio después de modificar la configuración.
 
-Compose usa `IGNIS_VERSION` para la etiqueta y la comprueba contra
-`package.json` al construir. El valor por defecto es `1.0.0`. Al subir la
-versión del fork, actualiza el valor por defecto en los archivos Compose.
+El Compose alternativo en `apps/ignis-server/` conserva su bloque `environment`;
+para usar la configuración raíz desde ese directorio, añadir `--env-file ../../.env`.
+El ejemplo Traefik conserva las variables derivadas de su host/proxy y su secreto
+inicial en `environment`; también descarga la imagen GHCR.
+Las rutas `_FILE` deben apuntar a archivos montados dentro del contenedor.
 
-Al integrar una nueva versión de upstream, actualiza `ignis.upstream` en
+Para desarrollar o construir desde el código fuente, usar el override explícito:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Ese override construye `ignis-local:${IGNIS_VERSION:-1.0.0}`. Comprueba la versión
+contra `package.json` mediante el argumento de build. Docker ejecuta Node y npm
+dentro de la etapa de compilación. Al subir la versión del producto, actualizar
+`package.json`, su lockfile y las etiquetas por defecto de los archivos Compose.
+El script `npm run docker:build` utiliza `ghcr.io/rlibanez/ignis` por defecto;
+`IGNIS_IMAGE` permite otro destino. No publica si no se proporciona `--push`.
+
+Al integrar una nueva versión de upstream, actualizar `ignis.upstream` en
 `package.json`.
+
+
+## Entorno y esquema de datos
+
+`.nvmrc` y Docker usan Node 22.23.4. La CI cubre también Node 24.22.1.
+La versión de producto `1.0.0`, la base upstream `0.9.0` y la versión del esquema
+SQLite `2` son identificadores independientes. El log lee `schemaVersion` del
+marcador `schema_info.version` validado al arrancar. Un mismo número de versión
+sin la estructura y checksum esperados no autoriza una migración.
+
+La preparación/publicación se realiza desde consola local según el
+[procedimiento de release](releasing.md), sin PR ni publicación automática.
+Consultar [las notas de v1.0.0](../releases/1.0.0.md) para actualización y rollback.

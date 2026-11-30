@@ -4,7 +4,7 @@ Ignis runs Obsidian in a browser by replacing its Electron backend with a shim l
 
 ## Identity and sharing integration
 
-The current development branch is a modular monolith. Server composition and
+Ignis 1.0.0 is a modular monolith. Server composition and
 lifecycle live in `server/app`; identity, vaults, content and sharing each own
 application use cases and infrastructure adapters in `server/features`. HTTP
 controllers consume those use cases. Pure contracts live in `packages/contracts`.

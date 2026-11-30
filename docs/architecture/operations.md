@@ -1,10 +1,17 @@
 # Operación y recuperación del monolito
 
-Esta versión de desarrollo exige una instalación nueva con esquema 3. No ejecuta
-migraciones de los esquemas anteriores y no borra automáticamente datos. Los assets
-privados de Obsidian se fijan en 1.14.4; no se incluyen en el repositorio ni en la
-imagen. La rama conserva las APIs protegidas y sólo mantiene fuera de la aplicación
-/setup, /login, /reset-password y la recepción Android /share-target.
+Ignis 1.0.0 utiliza el esquema de identidad **2**. Las instalaciones nuevas lo
+crean al arrancar. Se admite una migración transaccional únicamente desde el
+esquema anterior reconocido, marcado 1 o 4, con su estructura y checksum exactos;
+se añade el historial de compartición sin reconstruir eventos pasados. Cualquier
+otra base incompatible se rechaza y se conserva, sin borrado ni reset automático.
+Consultar [las notas de actualización de v1.0.0](../releases/1.0.0.md#updating-and-compatibility)
+antes de sustituir una instalación existente.
+
+Los assets privados de Obsidian se fijan en 1.14.4; no se incluyen en el repositorio
+ni en la imagen. Las vistas /setup, /login y /reset-password y la recepción Android
+/share-target tienen sus propias fronteras públicas; las APIs de contenido y
+administración permanecen protegidas.
 
 ## Arranque y acceso
 
@@ -53,7 +60,8 @@ Un backup de SQLite solo no es un backup de Ignis.
    DATA_ROOT y VAULT_ROOT con permisos privados. Respaldar también la configuración
    del despliegue mediante el procedimiento seguro del operador, sin publicarla.
 2. Para una copia aislada de identidad, `npm run auth -- backup /ruta/absoluta/copia.sqlite`
-   utiliza la API SQLite de backup, no una copia improvisada del archivo WAL abierto.
+   crea una instantánea SQLite coherente que incluye los datos WAL confirmados; no
+   copia únicamente el archivo de una base abierta.
 3. `npm run auth -- restore /ruta/absoluta/copia.sqlite` restaura en un directorio
    auth nuevo, valida esquema/integridad y revoca las sesiones restauradas. No
    sobrescribe silenciosamente un directorio auth existente ni restaura notas.
@@ -75,9 +83,9 @@ Al reiniciar, las creaciones pendientes pasan a cuarentena; no se borran carpeta
 que puedan contener datos. Los planes de borrado/renombrado conservan el estado
 para revisión. Consultar `npm run auth -- status`, `list-vaults` y
 `resolve-vault <id-or-directory>` antes de actuar. No editar tablas ni retirar
-reservas manualmente mientras el servidor está abierto. Para datos desechables de
-esta fase de desarrollo, usar un DATA_ROOT y VAULT_ROOT nuevos; conservar el anterior
-para inspección si importa recuperar su contenido.
+reservas manualmente mientras el servidor está abierto. Para una instalación
+incompatible, usar DATA_ROOT y VAULT_ROOT nuevos y conservar los anteriores para
+recuperación o importación desde una copia.
 
 Si falla la eliminación de un ZIP temporal de exportación, se registra
 `server.vault.export_cleanup_failed` con un código de error permitido, sin rutas
@@ -114,8 +122,8 @@ La identidad continúa siendo su UUID; los nombres sólo son únicos dentro de l
 cuenta propietaria. No se detectan ni registran carpetas copiadas manualmente.
 No existen las antiguas rutas de registro ni el comando `register-vault`.
 
-El esquema 3 requiere un DATA_ROOT nuevo para esta versión de desarrollo. No se
-mueven, borran ni adoptan automáticamente archivos anteriores. Para reutilizarlos,
-conservar una copia fuera de la nueva raíz e importarla mediante el asistente.
+La migración limitada del esquema de identidad no adopta almacenamiento plano ni
+registra carpetas existentes. Para instalaciones incompatibles, usar raíces nuevas
+y conservar una copia fuera de ellas para importarla mediante el asistente.
 Consultar [almacenamiento de bóvedas](vault-storage.md) antes de intervenir rutas
 manualmente. Los directorios internos `.ignis-trash` siguen reservados al servidor.

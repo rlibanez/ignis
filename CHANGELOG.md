@@ -2,6 +2,48 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.0] - 2026-11-30
+
+First release of the independent multi-user fork, based on upstream Ignis 0.9.0
+and tested with Obsidian 1.14.4. Earlier entries below describe upstream releases.
+
+### Added
+
+- Local authentication, persistent sessions, first-administrator setup, user administration, email management and password recovery.
+- Optional OpenID Connect sign-in, controlled provisioning, account linking and configurable provider labels.
+- Owner-scoped vault storage, stable vault identities, reader/editor/owner memberships and ownership transfer.
+- Read-only or read/write file/folder sharing, live permission changes and owner-only sharing history.
+- Per-user community plugin installation/restoration permission and owner-controlled vault plugin trust.
+- Folder and ZIP imports with multiple vault detection, per-vault choices and exclusions; owner-only single/multi-vault ZIP export.
+- Independent Obsidian settings and community plugin import/export choices, including plugin configuration and activation state.
+- Responsive account, user and sharing screens integrated with native Obsidian components, including a zero-vault shell.
+- Android share reception, English/Spanish Ignis screens, automatic system theme selection, configurable app name and consistent branding.
+- Structured authentication/client logs, log rotation, local administration and identity backup/recovery tools.
+
+### Changed
+
+- Fork versioning is independent of upstream. Product version is 1.0.0, upstream base is 0.9.0 and database schema version is 2.
+- Community plugin code and activation lists are owner-only; instance administration does not grant access to other users' vault content.
+- Native startup preferences can be saved by ordinary owners without community plugin installation permission.
+- Background batch reads are coordinated to avoid startup throttling and preserve foreground note access.
+- Node development baseline is 22.23.4, aligned with the Docker image and Node 22 CI job; Node 24.22.1 is also covered by CI.
+
+### Fixed
+
+- Internal tab reordering no longer triggers the external-file-drop warning.
+- Plugin trust decisions and last-opened vault selection survive sign-out and subsequent sign-in.
+- Unconfirmed saves prevent sign-out and identify the affected files; unsupported settings callbacks and stale Obsidian probes are handled.
+- Shared-resource trees wrap long names without overlapping rows and align folders/files on tablets.
+- Authentication/reset/share screens and installation icons render consistently across light/dark and responsive layouts.
+- Shared-resource mobile actions keep Cancel last after adding History.
+
+### Updating
+
+- Exact recognized pre-history schemas marked 1 or 4 upgrade transactionally to schema 2. Other legacy schemas are rejected, not erased or reset.
+- Flat/upstream vault directories are not automatically adopted. Preserve existing data and use fresh roots plus the import workflow for incompatible installations.
+- Vault ZIP exports exclude accounts, memberships and sharing permissions and do not replace a full server backup.
+- See [v1.0.0 release notes](docs/releases/1.0.0.md) for compatibility, update and rollback instructions.
+
 ## [0.9.0] - Katla (2026-11-04)
 
 ### Added

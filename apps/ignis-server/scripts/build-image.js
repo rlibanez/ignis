@@ -9,7 +9,7 @@ const { spawnSync } = require("child_process");
 const path = require("path");
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
-const IMAGE = process.env.IGNIS_IMAGE || "rlibanez/ignis";
+const IMAGE = process.env.IGNIS_IMAGE || "ghcr.io/rlibanez/ignis";
 const BUILDER = "ignis-builder";
 const PLATFORMS = "linux/amd64,linux/arm64";
 
