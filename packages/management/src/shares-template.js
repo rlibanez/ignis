@@ -42,7 +42,7 @@ export default String.raw`<main><p id="status" role="alert"></p>
       <div id="grants"></div>
     </section>
     <p class="error" role="alert"></p>
-    <div class="dialog-actions"><button type="button" id="resource-history" class="account-button secondary" data-i18n="History">History</button><button type="button" data-close="manage-dialog" class="account-button secondary" data-i18n="Cancel">Cancel</button><button id="save-resource" type="button" class="account-button" data-i18n="Save">Save</button></div>
+    <div class="dialog-actions"><button type="button" data-close="manage-dialog" class="account-button secondary" data-i18n="Cancel">Cancel</button><button type="button" id="resource-history" class="account-button secondary" data-i18n="History">History</button><button id="save-resource" type="button" class="account-button" data-i18n="Save">Save</button></div>
   </section>
   <section data-ui-dialog data-ui-list id="history-dialog" aria-labelledby="history-heading">
     <h2 id="history-heading" data-i18n="Sharing history">Sharing history</h2>
