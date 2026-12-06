@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';import path from 'node:path';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-async function zip(){const archive=require('archiver')('zip',{zlib:{level:6}}),chunks=[];archive.on('data',b=>chunks.push(b));const done=new Promise((resolve,reject)=>{archive.on('end',resolve);archive.on('error',reject);});archive.append('',{name:'Original/'});archive.append('',{name:'Original/Empty/'});archive.append('from zip',{name:'Original/Zip.md'});archive.append('{}',{name:'Original/.obsidian/workspace.json'});archive.append('evil code',{name:'Original/.obsidian/plugins/evil/main.js'});await archive.finalize();await done;return Buffer.concat(chunks).toString('base64');}
+async function zip(){const archive=new (require('archiver').ZipArchive)({zlib:{level:6}}),chunks=[];archive.on('data',b=>chunks.push(b));const done=new Promise((resolve,reject)=>{archive.on('end',resolve);archive.on('error',reject);});archive.append('',{name:'Original/'});archive.append('',{name:'Original/Empty/'});archive.append('from zip',{name:'Original/Zip.md'});archive.append('{}',{name:'Original/.obsidian/workspace.json'});archive.append('evil code',{name:'Original/.obsidian/plugins/evil/main.js'});await archive.finalize();await done;return Buffer.concat(chunks).toString('base64');}
 export async function vaultImportUi({native,shell}){
  const temporary=[];try{
  for(const [client,kind,name] of [[native,'folder','Folder import'],[shell,'legacy','Dropped folder'],[shell,'traditional','Folder picker import'],[shell,'zip','ZIP import']]){

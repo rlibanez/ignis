@@ -14,7 +14,7 @@ export async function vaultBatchUi({native,shell}){
 
    if(kind==='folder')await client.run(`{const select=document.querySelector('.ignis-import-wizard select');select.value='folder';select.dispatchEvent(new Event('change'));document.querySelector('[data-import-drop]').click();}`);
    else{
-    const archive=require('archiver')('zip',{zlib:{level:6}}),chunks=[];archive.on('data',b=>chunks.push(b));const done=new Promise((resolve,reject)=>{archive.on('end',resolve);archive.on('error',reject);});
+    const archive=new (require('archiver').ZipArchive)({zlib:{level:6}}),chunks=[];archive.on('data',b=>chunks.push(b));const done=new Promise((resolve,reject)=>{archive.on('end',resolve);archive.on('error',reject);});
     for(const name of ['A','B','C']){archive.append('{}',{name:'Backup/'+name+'/.obsidian/workspace.json'});archive.append('note '+name,{name:'Backup/'+name+'/Note.md'});}archive.append('outside',{name:'Backup/Outside.md'});await archive.finalize();await done;const filename=path.join(temporary,'Backup.zip');fs.writeFileSync(filename,Buffer.concat(chunks));
     const doc=await client.call('DOM.getDocument'),input=await client.call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'.ignis-import-wizard input[type=file]'});await client.call('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[filename]});
    }

@@ -194,6 +194,29 @@ describe("fs route handlers reconcile the coalescer buffer (WRITE_COALESCE_MS > 
   });
 });
 
+it("download-zip preserves literal and Unicode names, empty folders and buffered bytes without following symlinks", async () => {
+  const outside=fs.mkdtempSync(path.join(os.tmpdir(),"ignis-zip-outside-"));
+  try {
+    const folder="Project {one} [draft]";
+    fs.mkdirSync(abs(folder));fs.mkdirSync(abs(folder+"/Empty"));
+    fs.writeFileSync(abs(folder+"/日本語 [1].md"),"literal names");
+    await bufferWrite(folder+"/Latest.md","old bytes","latest bytes");
+    fs.writeFileSync(path.join(outside,"Secret.md"),"outside secret");
+    fs.symlinkSync(path.join(outside,"Secret.md"),abs(folder+"/escape-file.md"));
+    fs.symlinkSync(outside,abs(folder+"/escape-directory"),"dir");
+    const response=await fetch(u(`download-zip?${q(folder)}`));
+    expect(response.status).toBe(200);
+    const bytes=Buffer.from(await response.arrayBuffer());
+    const {readZip,zipFile}=require("../features/vaults/adapters/import-zip");
+    const entries=readZip(bytes),files=Object.fromEntries(await Promise.all(entries.filter(e=>e.kind==="file").map(async e=>[e.path,(await zipFile(bytes,e)).toString()])));
+    // The import reader removes a single common wrapper folder.
+    expect(bytes.includes(Buffer.from(folder+"/日本語 [1].md"))).toBe(true);
+    expect(files).toEqual({"日本語 [1].md":"literal names","Latest.md":"latest bytes"});
+    expect(entries.some(e=>e.kind==="directory" && e.path==="Empty")).toBe(true);
+    expect(entries.some(e=>e.path.includes("escape"))).toBe(false);
+  } finally {fs.rmSync(outside,{recursive:true,force:true});}
+});
+
 describe("appendFile route", () => {
   it("appends base64 content as bytes", async () => {
     fs.writeFileSync(abs("a.bin"), Buffer.from([1, 2]));

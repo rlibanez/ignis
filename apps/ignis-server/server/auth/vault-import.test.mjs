@@ -1,13 +1,13 @@
 import {it,expect,beforeEach,afterEach,vi} from 'vitest';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {createRequire} from 'node:module';
-const require=createRequire(import.meta.url),archiver=require('archiver');
+const require=createRequire(import.meta.url),{ZipArchive}=require('archiver');
 const {openDatabase}=require('../platform/persistence/database');const {createVaultImport}=require('../features/vaults/adapters/vault-import');
 const {limits}=require('../features/vaults/application/import-policy');
 let temp,db,service,time,active,root,aliceRole;
 beforeEach(()=>{temp=fs.mkdtempSync(path.join(os.tmpdir(),'ignis-import-'));root=path.join(temp,'vaults');fs.mkdirSync(root);db=openDatabase(path.join(temp,'data'));for(const id of ['alice','bob'])db.prepare("INSERT INTO users(id,login,role,created_at) VALUES (?,?,'user',0)").run(id,id);time=0;active=true;aliceRole='user';service=createVaultImport({db,root,dataRoot:path.join(temp,'data'),now:()=>time,sessions:{resolve:token=>active&&['alice','bob'].includes(token)?{id:token+'-session',user:{id:token,role:token==='alice'?aliceRole:'user',authVersion:1}}:null}});});
 afterEach(()=>{vi.restoreAllMocks();service.close();db.close();fs.rmSync(temp,{recursive:true,force:true});});
 const options=(files=[{path:'Note.md',size:5}])=>({name:'Imported',configuration:true,files});
-async function zip(files){const archive=archiver('zip',{zlib:{level:9}}),chunks=[];archive.on('data',chunk=>chunks.push(chunk));const done=new Promise((resolve,reject)=>{archive.on('end',resolve);archive.on('error',reject);});for(const [name,value] of files)archive.append(value,{name});await archive.finalize();await done;return Buffer.concat(chunks);}
+async function zip(files){const archive=new ZipArchive({zlib:{level:9}}),chunks=[];archive.on('data',chunk=>chunks.push(chunk));const done=new Promise((resolve,reject)=>{archive.on('end',resolve);archive.on('error',reject);});for(const [name,value] of files)archive.append(value,{name});await archive.finalize();await done;return Buffer.concat(chunks);}
 it('publishes only complete imports, assigns a fresh identity to the caller, preserves bytes and disables plugins',async()=>{
  const scope=service.scope('alice'),start=await scope.begin(options());
  expect(db.prepare('SELECT * FROM vaults').all()).toEqual([]);

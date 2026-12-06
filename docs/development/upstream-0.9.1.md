@@ -34,7 +34,7 @@ con Obsidian 1.15.1. El esquema de identidad continúa en 2.
 
 ## Verificación local
 
-Resultado final: lint y build correctos; 228 archivos de pruebas, 2.960 pruebas
+Resultado final: lint y build correctos; 228 archivos de pruebas, 2.961 pruebas
 aprobadas y una omitida. El caso de disco lleno se ejecuta por separado en el
 contenedor de fallos de almacenamiento.
 
@@ -73,14 +73,33 @@ casos de recuperación, incluido disco lleno en un tmpfs aislado. Se comprueba
 además el entrypoint con el ASAR oficial en un contenedor sin red, limitando los
 reintentos de la instalación opcional de headless sync.
 
+En la verificación posterior de dependencias, la suite completa en Node 22.23.4
+pasa con 2.961 pruebas y los flujos reales de escritorio y móvil pasan. Bajo carga
+se observó una intermitencia en la prueba de cancelación del proxy y un timeout
+al finalizar el cambio de propietario en escritorio; la suite en Node 22 y la
+repetición aislada de escritorio pasan. Estos casos merecen seguimiento si vuelven
+a aparecer en CI; no se han relajado las comprobaciones para ocultarlos.
+
 ## Dependencias y límites
 
 Se actualizaron `ws` a 8.23.1 y `cross-spawn` a 7.1.2 para retirar los avisos
 altos/críticos detectados durante la integración. La auditoría de dependencias de
-producción del workspace aún señala siete avisos moderados en las cadenas de
-Archiver/glob/minimatch, Astro y Svelte. No se han forzado cambios de versión mayor
-de Archiver o Svelte como parte del merge. Una suite verde no equivale a una
-auditoría exhaustiva de todos los complementos comunitarios.
+producción del workspace señaló inicialmente siete avisos moderados. La revisión
+posterior actualiza Astro a 7.4.14 y Archiver a 8.0.0. Los tres productores de ZIP
+usan su constructor `ZipArchive`; las herramientas y fixtures de importación se
+adaptan al mismo contrato.
+
+Archiver 8 todavía declara readdir-glob 3, que arrastra minimatch 10 vulnerable.
+Un override limitado a Archiver selecciona readdir-glob 4.0.0: su fuente es
+idéntica a la 3.0.0, cambia la dependencia a minimatch 11 y requiere Node >=20,
+compatible con nuestra base 22.23.4. Retirar el override cuando Archiver declare
+por sí mismo la dependencia corregida.
+
+La auditoría posterior queda en un aviso moderado de Svelte. Su versión 4.2.20
+permanece sin cambios; migrarla a Svelte 5 queda fuera de esta actualización.
+Se comprueban ZIP con nombres Unicode, llaves y corchetes, carpetas vacías,
+contenido pendiente y exclusión de enlaces simbólicos. Una suite verde no equivale
+a una auditoría exhaustiva de todos los complementos comunitarios.
 
 No se han publicado imágenes, creado etiquetas ni modificado datos de una
 instalación real. Los assets de Obsidian, credenciales y resultados temporales

@@ -1,7 +1,7 @@
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
-const archiver = require("archiver");
+const { ZipArchive } = require("archiver");
 const config = require("../config");
 const {
   writeCoalescer,
@@ -726,7 +726,7 @@ router.get("/download-zip", async (req, res) => {
       encodeContentDispositionFilename(folderName + ".zip"),
     );
 
-    const archive = archiver("zip", { zlib: { level: 5 } });
+    const archive = new ZipArchive({ zlib: { level: 5 } });
 
     archive.on("error", (err) => {
       res.status(500).end();

@@ -31,7 +31,7 @@
   "dependencies": {
     "@electron/asar": "^4.3.4",
     "acorn": "^8.18.0",
-    "archiver": "^7.0.1",
+    "archiver": "^8.0.0",
     "chokidar": "^3.6.0",
     "compression": "^1.7.4",
     "cors": "^2.8.5",
@@ -54,6 +54,11 @@
     "upstream": {
       "version": "0.9.1",
       "repository": "https://github.com/Nystik-gh/ignis"
+    }
+  },
+  "overrides": {
+    "archiver": {
+      "readdir-glob": "^4.0.0"
     }
   }
 }

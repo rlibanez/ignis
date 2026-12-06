@@ -15,7 +15,7 @@
   "dependencies": {
     "@astrojs/starlight": "^0.41.3",
     "@fontsource/noto-sans": "^5.2.10",
-    "astro": "^7.0.6",
+    "astro": "^7.4.14",
     "cookie": "^2.0.1",
     "sharp": "^0.35.3"
   }

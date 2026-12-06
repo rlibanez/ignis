@@ -3,7 +3,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
 const { finished } = require("node:stream/promises");
-const archiver = require("archiver");
+const { ZipArchive } = require("archiver");
 const MAX_ENTRIES = 10000;
 const MAX_BYTES = 256 * 1024 * 1024;
 let active = 0;
@@ -28,7 +28,7 @@ async function sharedArchive(service, token, input, {maxEntries = MAX_ENTRIES, m
     const file=path.join(directory,"download.zip");
     output=fs.createWriteStream(file,{flags:"wx",mode:0o600});
     const complete=finished(output);complete.catch(()=>{});
-    zip=archiver("zip",{zlib:{level:1}});
+    zip=new ZipArchive({zlib:{level:1}});
     zip.on("error",error=>output.destroy(error));
     output.on("error",error=>zip.destroy(error));
     zip.pipe(output);

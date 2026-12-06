@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {pipeline} = require('node:stream/promises');
 const {Transform} = require('node:stream');
-const archiver = require('archiver');
+const { ZipArchive } = require('archiver');
 const {limits,maxVaults,portablePath,excludedTransferSegment} = require('../application/transfer-policy');
 const fail = code => { throw Object.assign(new Error('Export unavailable'), {code}); };
 
@@ -107,7 +107,7 @@ function createVaultExport({vaults, dataRoot, flush = async () => {}}) {
       validate();
       temporary=await fs.promises.mkdtemp(path.join(staging,'export-'));
       const file=path.join(temporary,'vault.zip');
-      const archive=archiver('zip',{zlib:{level:5},forceZip64:false});
+      const archive=new ZipArchive({zlib:{level:5},forceZip64:false});
       let zipBytes=0;
       const bound=new Transform({transform(chunk,encoding,callback){
         try{validate();zipBytes+=chunk.length;if(zipBytes>limits.zipBytes)fail('EXPORT_LIMIT');callback(null,chunk);}catch(error){callback(error);}
