@@ -4,13 +4,13 @@
 
 <p align="center"><img src="docs/images/preview.webp" alt="Obsidian running in a browser through Ignis" width="560"></p>
 
-**Ignis v1.0.0** is the first release of this independent multi-user fork of
+**Ignis v1.1.0** is an independent multi-user fork of
 [Nystik-gh/ignis](https://github.com/Nystik-gh/ignis). It keeps the upstream editor
 and compatibility shim, adding authentication, ownership, permissions and sharing.
-The fork has its own releases; this version is based on upstream **0.9.0** and
-is tested with **Obsidian 1.14.4**.
+The fork has its own releases; this version is based on upstream **0.9.1** and
+is tested with **Obsidian 1.15.1**.
 
-[Release notes](docs/releases/1.0.0.md) · [Changelog](CHANGELOG.md) ·
+[v1.1.0 changes](CHANGELOG.md#110---unreleased) · [Changelog](CHANGELOG.md) ·
 [Operation and recovery](docs/architecture/operations.md) ·
 [Report an issue](https://github.com/rlibanez/ignis/issues)
 
@@ -125,7 +125,7 @@ middle-click to open it in another tab.
 ```sh
 git clone git@github.com:rlibanez/ignis.git
 cd ignis
-git checkout v1.0.0
+git checkout v1.1.0
 cp .env.example .env
 ```
 
@@ -136,7 +136,7 @@ docker compose pull ignis
 docker compose up -d
 ```
 
-The root Compose file uses **`ghcr.io/rlibanez/ignis:1.0.0`**, without building
+The root Compose file uses **`ghcr.io/rlibanez/ignis:1.1.0`**, without building
 from source. The image supplies Node and npm; no host Node installation is required.
 Compose reads `.env` to resolve the image tag and the variables explicitly listed
 in the service's `environment` block. Changing the configuration requires recreating
@@ -165,6 +165,10 @@ See [.env.example](.env.example) for configuration and
 
 ## Updating and bringing existing vaults
 
+Upgrading this fork from v1.0.0 to v1.1.0 keeps identity schema 2 and the existing
+accounts, vault identities and sharing permissions. The editor runtime changes to
+Obsidian 1.15.1. Keep a complete backup before updating.
+
 Read the [v1.0.0 compatibility and update notes](docs/releases/1.0.0.md#updating-and-compatibility)
 before replacing an existing installation. Back up both the identity data and vault
 files from the same stopped state, together with your deployment configuration.
@@ -183,7 +187,7 @@ identities; this does not migrate accounts, memberships or sharing permissions.
 - Browser support for Electron/Node APIs is incomplete. Plugins requiring native modules or external processes may not work; compatibility with all plugins is not promised.
 - Embeds in shared notes need accessible attachments. Pasting an image into a recipient's private vault root does not share it with the owner of the note.
 - Exported settings/plugin data may contain private information. Keep ZIP copies private; use a full server backup to preserve accounts and permissions.
-- The tested Obsidian runtime is 1.14.4. Upstream's notes for other runtimes are not a compatibility claim for this fork.
+- The tested Obsidian runtime is 1.15.1. Upstream's notes for other runtimes are not a compatibility claim for this fork.
 
 ## Development and releases
 
@@ -212,7 +216,7 @@ Obsidian source code, binaries and assets are not distributed with this project.
 See [LEGAL.md](LEGAL.md).
 
 <details>
-<summary>Original upstream README — Ignis 0.9.0 (expand)</summary>
+<summary>Original upstream README — Ignis 0.9.1 (expand)</summary>
 
 The following is the complete upstream README from commit
 [`5703ec8`](https://github.com/Nystik-gh/ignis/commit/5703ec8ac880e9910233fdbc5715ad7650ea1c2c).
@@ -293,7 +297,7 @@ Ignis currently ships as a self-hosted server, with a desktop plugin variant pla
 
 ## Features
 
-- Core Obsidian: editor, canvas, bases, command palette, context menus, themes, and CSS snippets.
+- Core Obsidian: editor, canvas, bases, Web viewer (see [limitations](https://ignis.thiefling.com/docs/using/limitations/#web-pages)), command palette, context menus, themes, and CSS snippets.
 - Most community plugins built on Obsidian's plugin API. Plugins needing Node native modules or `child_process` do not load.
 - File upload (ribbon, right-click, drag-and-drop) and download (files, or folders as ZIP).
 - Multi-vault support with create, open, switch, rename, and delete, and a different vault per browser tab.

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       real_runtime:
-        description: Run private Obsidian 1.14.4 acceptance on the dedicated runner
+        description: Run private Obsidian 1.15.1 acceptance on the dedicated runner
         type: boolean
         default: false
 permissions:

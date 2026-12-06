@@ -1,16 +1,18 @@
-import {it,expect,vi,afterEach} from 'vitest';
+import {it,expect,vi,afterEach,describe} from 'vitest';
 import {installEditorSaves} from './integration/obsidian/editor-saves.js';
 import {contentHash} from './fs/content-versions.js';
 afterEach(()=>vi.useRealTimers());
+describe.each(['1.14.4','1.15.1'])('editor protection on Obsidian %s',version=>{
 function fixture() {
  let stored='base'; const scope={sessionId:'s',vault:'v'},recover=vi.fn();
  const adapter={queue:fn=>Promise.resolve().then(fn),write:vi.fn(async(path,data)=>{stored=data;}),reconcileInternalFile:vi.fn(async()=>{})};
  const pluginWrite=adapter.write;
  const app={vault:{adapter,modify:async(file,data,options)=>adapter.write(file.path,data,options)},workspace:{iterateAllLeaves:fn=>fn({view}),on:vi.fn()}};
- class TextFileView {constructor(){this.app=app;this.file={path:'note.md'};this.lastSavedData='base';this.text='draft';this.dirty=true;this.saving=false;this.saveAgain=false;}getViewData(){return this.text;}setViewData(text){this.text=text;}clear(){this.text='';}register(){}onload(){}save(){}}
+ class TextFileView {constructor(){this.app=app;this.file={path:'note.md'};this.lastSavedData='base';this.text='draft';this.dirty=true;this.savePromise=null;if(version==='1.14.4')this.saving=false;this.saveAgain=false;}getViewData(){return this.text;}setViewData(text){this.text=text;}clear(){this.text='';}register(){}onload(){}save(){}writeData(){}}
+ if(version==='1.15.1')Object.defineProperty(TextFileView.prototype,'saving',{get(){return this.savePromise!==null;}});
  const view=new TextFileView();
  const write=vi.fn(async(path,data,etag,check)=>{check();if(etag!==contentHash(stored))throw Object.assign(new Error('Conflict'),{code:'CONTENT_CONFLICT'});stored=data;});
- const controller=installEditorSaves({TextFileView},app,write,()=>scope,recover,{version:"1.14.4"});
+ const controller=installEditorSaves({TextFileView},app,write,()=>scope,recover,{version});
  return {controller,view,app,adapter,write,pluginWrite,scope,recover,stored:()=>stored,TextFileView};
 }
 it('protects native editor saves while allowing plugin replacement without a preceding read',async()=>{
@@ -176,4 +178,18 @@ it('excludes views created without a session from locked-session recovery',()=>{
  const unowned=new f.TextFileView();unowned.text='unowned';unowned.onload();
  f.app.workspace.iterateAllLeaves=fn=>{fn({view:f.view});fn({view:unowned});};
  expect(f.controller.snapshotPending()).toEqual([{path:'note.md',data:'draft',encoding:'utf8'}]);
+});
+
+if(version==='1.15.1')it('serializes a second save and exposes native savePromise until acknowledgement',async()=>{
+ const f=fixture();let release;
+ f.adapter.queue=fn=>new Promise(resolve=>{release=()=>resolve(fn());});
+ const first=f.view.save();expect(f.view.saving).toBe(true);
+ f.view.text='second draft';const second=f.view.save();
+ const finishFirst=release;finishFirst();await first;
+ // The waiting save may start on the next promise continuation.
+ await vi.waitFor(()=>expect(release).not.toBe(finishFirst));
+ expect(f.view.saving).toBe(true);release();await second;
+ expect(f.stored()).toBe('second draft');expect(f.view.savePromise).toBe(null);
+ expect(f.write).toHaveBeenNthCalledWith(2,'note.md','second draft',contentHash('draft'),expect.any(Function));
+});
 });

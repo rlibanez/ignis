@@ -1,7 +1,9 @@
+import {editorSaveRuntime} from './lib/editor-save-runtime.mjs';
 import {uiIsolation} from "./lib/ui-isolation.mjs";
 // Opt-in real Obsidian E2E. Never writes to or distributes the supplied assets.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
+import http from 'node:http';
 import net from 'node:net';import {spawn} from 'node:child_process';import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';import {browser} from './lib/chrome.mjs';
 import {waitForServerStarted} from './lib/server-readiness.mjs';
@@ -11,10 +13,10 @@ import {vaultImportUi} from './lib/vault-import-ui.mjs';
 import {managementParity} from './lib/management-parity.mjs';
 const require=createRequire(import.meta.url),repo=fileURLToPath(new URL('../',import.meta.url));
 const assets=process.env.IGNIS_E2E_OBSIDIAN_ASSETS;
-if(!assets)throw Error('Set IGNIS_E2E_OBSIDIAN_ASSETS to privately obtained Obsidian 1.14.4 assets');
-assert.equal(JSON.parse(fs.readFileSync(path.join(assets,'package.json'))).version,'1.14.4','E2E requires the pinned Obsidian runtime');
+if(!assets)throw Error('Set IGNIS_E2E_OBSIDIAN_ASSETS to privately obtained Obsidian 1.15.1 assets');
+assert.equal(JSON.parse(fs.readFileSync(path.join(assets,'package.json'))).version,'1.15.1','E2E requires the pinned Obsidian runtime');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'ignis-runtime-e2e-')),clients=[];
-let child,db;
+let child,db,proxyUpstream;
 try{
  const vaultRoot=path.join(root,'vaults');fs.mkdirSync(vaultRoot);
  const {openDatabase}=require('../apps/ignis-server/server/platform/persistence/database');
@@ -26,6 +28,8 @@ try{
  if((process.argv.includes('--ui-isolation')||process.argv.includes('--management-parity')||process.argv.includes('--management-notices')||process.argv.includes('--vault-transfers')||process.argv.includes('--device-settings'))){db.prepare("INSERT INTO users(id,login,role,created_at) VALUES ('empty','empty',?,0)").run(process.argv.includes('--vault-transfers')?'user':'admin');db.prepare('INSERT INTO local_credentials VALUES (?,?,0)').run('empty',hash);}
  const ownerId=db.prepare("SELECT id FROM users WHERE login='owner'").get().id;
  const owner=createRegisteredVault(db,vaultRoot,ownerId,'Owner',{isCurrent:()=>true}),receiver=createRegisteredVault(db,vaultRoot,'receiver','Receiver',{isCurrent:()=>true});
+ fs.writeFileSync(path.join(root,'outside-secret.bin'),'outside vault secret');
+ for(const dir of ['owner/Owner','receiver/Receiver'])fs.symlinkSync(path.join(root,'outside-secret.bin'),path.join(vaultRoot,dir,'escaped.bin'));
  fs.writeFileSync(path.join(vaultRoot,'owner/Owner','Shared.md'),'# Shared\ninitial\n');
  const service=require('../apps/ignis-server/server/features/sharing/adapters/resource-shares').createResourceSharesService(db,vaultRoot,{resolve:login=>{const user=db.prepare('SELECT id,auth_version FROM users WHERE login=?').get(login);return {user:{id:user.id,authVersion:user.auth_version}};}});
  fs.mkdirSync(path.join(vaultRoot,'owner/Owner','DownloadFolder','Empty'),{recursive:true});
@@ -35,7 +39,10 @@ try{
  const resource=service.create('owner',{vault:owner.id,path:'Shared.md',login:'receiver',role:'editor'});service.destination('receiver',{id:resource.id,vault:receiver.id,localPath:'Shared.md'});db.close();db=null;
  const reservation=net.createServer();await new Promise(r=>reservation.listen(0,'127.0.0.1',r));const port=reservation.address().port;await new Promise(r=>reservation.close(r));
  const origin='http://localhost:'+port;
- child=spawn(process.execPath,['apps/ignis-server/server/index.js'],{cwd:repo,env:{PATH:process.env.PATH,HOME:root,PORT:String(port),DATA_ROOT:path.join(root,'data'),VAULT_ROOT:vaultRoot,OBSIDIAN_ASSETS_PATH:path.resolve(assets),IGNIS_PUBLIC_ORIGIN:origin,IGNIS_ALLOW_HTTP_LOOPBACK:'true',IGNIS_TRUSTED_PROXIES:'[]',IGNIS_OIDC_ENABLED:'false',IGNIS_LOG_FILE_ENABLED:'false',IGNIS_LOG_FORMAT:'json'},stdio:['ignore','pipe','pipe']});
+ proxyUpstream=http.createServer((_req,res)=>{res.writeHead(200,{'Content-Type':'text/plain'});res.write('streamed ');res.end('fixture');});
+ await new Promise(resolve=>proxyUpstream.listen(0,'127.0.0.1',resolve));
+ const proxyTarget='http://127.0.0.1:'+proxyUpstream.address().port+'/fixture';
+ child=spawn(process.execPath,['apps/ignis-server/server/index.js'],{cwd:repo,env:{PATH:process.env.PATH,HOME:root,PORT:String(port),DATA_ROOT:path.join(root,'data'),VAULT_ROOT:vaultRoot,OBSIDIAN_ASSETS_PATH:path.resolve(assets),IGNIS_PUBLIC_ORIGIN:origin,IGNIS_ALLOW_HTTP_LOOPBACK:'true',IGNIS_TRUSTED_PROXIES:'[]',IGNIS_OIDC_ENABLED:'false',PROXY_ALLOW_PRIVATE_HOSTS:'127.0.0.1',IGNIS_LOG_FILE_ENABLED:'false',IGNIS_LOG_FORMAT:'json'},stdio:['ignore','pipe','pipe']});
  let startupLog="";child.stderr.on("data",chunk=>{startupLog=(startupLog+chunk).slice(-16000);});child.stdout.on("data",chunk=>{startupLog=(startupLog+chunk).slice(-16000);});
  try{await waitForServerStarted(child);}catch(error){console.error(startupLog);throw error;}
  async function login(user,vault){
@@ -73,11 +80,29 @@ try{
  await bob.wait(`window.__ignis.writes.snapshotPending().length===0`,'ordinary owner startup writes confirmed');
  assert.equal(bob.errors.some(error=>typeof error==='object' && ['.obsidian/core-plugins.json','.obsidian/appearance.json'].includes(error.file) && error.status>=400),false,'native startup preferences are not rejected');
  await bob.run(`window.__ignisAuth.logout()`);
- await bob.wait(`location.pathname==='/login'`,'ordinary owner signs out after opening the vault');
+ try {await bob.wait(`location.pathname==='/login'`,'ordinary owner signs out after opening the vault');}catch(error){console.error(JSON.stringify({signout:await bob.run(`({blocked:window.__ignisAuth.blocked,url:location.href,pending:window.__ignis?.writes?.snapshotPending?.().map(item=>item.path),notices:[...document.querySelectorAll('.notice')].map(el=>el.textContent)})`),errors:bob.errors}));throw error;}
  bob=await login('receiver',receiver);
+ for(const [client,vault,foreign] of [[alice,owner,receiver],[bob,receiver,owner]]){
+  assert.equal(await client.run(`(async()=>{const res=await fetch('/vault-files/'+${JSON.stringify(vault.uuid)}+'/escaped.bin');return res.status;})()`),404,'authenticated attachment route rejects an escaping symlink');
+  assert.equal(await client.run(`(async()=>{const res=await fetch('/vault-files/'+${JSON.stringify(foreign.uuid)}+'/escaped.bin');return res.status;})()`),404,'attachment route does not reveal a foreign vault');
+ }
+ // Exercise the new proxy parser and streaming response in the full app,
+ // with an administrator-only loopback exception in this temporary fixture.
+ assert.equal((await fetch(origin+'/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:proxyTarget,stream:true})})).status,401,'proxy requires authentication');
+ for(const stream of [false,true]){
+  const result=await alice.run(`(async()=>{
+   const response=await fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:${JSON.stringify(proxyTarget)},stream:${stream}})});
+   if(!response.ok)return {status:response.status};
+   if(!${stream}){const data=await response.json();return {status:data.status,body:atob(data.body)};}
+   const bytes=new Uint8Array(await response.arrayBuffer()),length=new DataView(bytes.buffer).getUint32(0);
+   return {status:JSON.parse(new TextDecoder().decode(bytes.slice(4,4+length))).status,body:new TextDecoder().decode(bytes.slice(4+length))};
+  })()`);
+  assert.deepEqual(result,{status:200,body:'streamed fixture'},'authenticated proxy forwards buffered and streamed responses');
+  assert.equal(await bob.run(`fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:${JSON.stringify(proxyTarget)},stream:${stream}})}).then(response=>response.status)`),403,'ordinary accounts cannot use administrator private-network exceptions');
+ }
  // Exercise upstream behavior through real Obsidian and the authenticated transport.
  for(const client of [alice,bob]) {
-  assert.equal(await client.run(`(async()=>{const version=await (await fetch('/api/version')).json();return version.semver===window.__ignis.version && version.version===window.__ignis.version && !Object.hasOwn(version,"commit") && version.upstream.version===window.__ignis.upstream.version && version.obsidianVersion==='1.14.4';})()`),true,'server and compiled frontend report identical fork, upstream and Obsidian versions');
+  assert.equal(await client.run(`(async()=>{const version=await (await fetch('/api/version')).json();return version.semver===window.__ignis.version && version.version===window.__ignis.version && !Object.hasOwn(version,"commit") && version.upstream.version===window.__ignis.upstream.version && version.obsidianVersion==='1.15.1';})()`),true,'server and compiled frontend report identical fork, upstream and Obsidian versions');
   assert.equal(await client.run(`Object.keys(app.commands.commands).some(id=>id.endsWith(':open-workspace-in-new-tab'))`),true,'workspace command available to ordinary owners');
   assert.equal(await client.run(`Object.keys(app.commands.commands).some(id=>id.endsWith(':refresh-vault-from-disk'))`),true,'refresh command available to ordinary owners');
   assert.equal(await client.run(`(async()=>{const fs=require('fs').promises;for(const name of ['My Work','Work.v2']){const file=app.vault.adapter.getBasePath()+'/.obsidian/workspace.'+name+'.json';await fs.writeFile(file,'{"main":{}}');if(await fs.readFile(file,'utf8')!=='{"main":{}}')return false;}return true;})()`),true,'workspace names with spaces and dots persist');
@@ -332,7 +357,9 @@ try{
  if(process.argv.includes('--ui-isolation'))await uiIsolation([alice,await login('empty')]);
  if((process.argv.includes('--management-parity')||process.argv.includes('--management-notices')))await managementParity({native:alice,shell:await login('empty'),origin,vault:owner.id,mobile:process.argv.includes('--mobile'),noticesOnly:process.argv.includes('--management-notices')});
  if(process.argv.includes('--vault-transfers')||process.argv.includes('--vault-ownership')){await vaultOwnershipUi({owner:alice,member:bob,vault:owner,origin});assert.equal(fs.readFileSync(path.join(vaultRoot,'receiver/Owner/Shared.md'),'utf8'),'saved after ownership transfer');}
- console.log(JSON.stringify({status:'passed',runtime:'1.14.4',mobile:process.argv.includes('--mobile'),checks:['upstream commands and workspace names','authorized shared file and ZIP downloads','two isolated accounts','real workspace and editor','recipient save reaches original bytes','native management host and browser back','single PWA manifest with Android reception','no stale Obsidian probes','read-only edit denied','live read/write restoration in same editor','live revocation','direct resource confirmation reaches server']}));
+ await editorSaveRuntime(await login('receiver',receiver),path.join(vaultRoot,'receiver/Receiver'));
+ console.log(JSON.stringify({status:'passed',runtime:'1.15.1',mobile:process.argv.includes('--mobile'),checks:['authenticated buffered/streaming proxy and member isolation','native serialized saves and conflict recovery','sign-out and terminal navigation','attachment symlink confinement','upstream commands and workspace names','authorized shared file and ZIP downloads','two isolated accounts','real workspace and editor','recipient save reaches original bytes','native management host and browser back','single PWA manifest with Android reception','no stale Obsidian probes','read-only edit denied','live read/write restoration in same editor','live revocation','direct resource confirmation reaches server']}));
 }finally{
+ proxyUpstream?.closeAllConnections();if(proxyUpstream)await new Promise(resolve=>proxyUpstream.close(resolve));
  for(const client of clients)await client.close();db?.close();if(child){child.kill('SIGTERM');await Promise.race([new Promise(r=>child.once('exit',r)),new Promise(r=>setTimeout(r,3000))]);if(child.exitCode===null)child.kill('SIGKILL');}fs.rmSync(root,{recursive:true,force:true});
 }

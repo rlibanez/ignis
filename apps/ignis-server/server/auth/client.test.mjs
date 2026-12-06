@@ -16,6 +16,7 @@ async function fixture({ storageFails = false, initialSessionStatus = 200, initi
   let userId = initialUser, sessionStatus = initialSessionStatus, offline = initialOffline;
   let catalog = [{ id: "Notes", uuid: "original" }];
   const elements = [], redirects = [];
+  const navigationListeners=[];
   let download;
   class TestURL extends URL {
     static createObjectURL(blob) { download = blob; return "blob:test"; }
@@ -62,6 +63,7 @@ async function fixture({ storageFails = false, initialSessionStatus = 200, initi
   const document = { body: element("body"), head: element("head"), createElement: element, getElementById:id=>elements.find(el=>el.id===id&&!el.removed) };
   const window = {
     document,
+    navigation:{addEventListener:(_name,listener)=>navigationListeners.push(listener)},
     XMLHttpRequest: XHR,
     addEventListener() {},
     dispatchEvent: (e) => events.push(e.type),
@@ -106,6 +108,7 @@ async function fixture({ storageFails = false, initialSessionStatus = 200, initi
   calls.length = 0;
   return {
     window,
+    navigate:(url,sameDocument=false)=>{const event={destination:{url,sameDocument},stopImmediatePropagation:vi.fn()};navigationListeners.forEach(fn=>fn(event));return event.stopImmediatePropagation.mock.calls.length>0;},
     offline: value => { offline = value; },
     sessionStatus: value => { sessionStatus = value; },
     user: value => { userId = value; },
@@ -519,4 +522,13 @@ it('does not render a late logout failure over the terminal lock screen',async()
  const pending=f.window.__ignisAuth.logout();f.window.__ignisAuth.lock();await pending;
  expect(f.window.__ignisAuth.blocked).toBe(true);expect(show).not.toHaveBeenCalled();
  expect(f.window.document.body.classList.contains('ignis-lock-screen')).toBe(true);
+});
+
+it('lets a locked session leave through Ignis routes despite native navigation interception',async()=>{
+ const f=await fixture();
+ expect(f.navigate('https://ignis.test/login')).toBe(false);
+ f.window.__ignisAuth.lock();
+ for(const path of ['/login','/?manager=1','/index.html'])expect(f.navigate('https://ignis.test'+path)).toBe(true);
+ for(const url of ['https://evil.test/login','https://ignis.test/api/auth/users','https://ignis.test/other'])expect(f.navigate(url)).toBe(false);
+ expect(f.navigate('https://ignis.test/login',true)).toBe(false);
 });

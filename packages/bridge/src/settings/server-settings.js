@@ -4,6 +4,7 @@ import { Notice } from "obsidian";
 
 let settings = null;
 let failed = false;
+const changeListeners = new Set();
 
 function get() {
   return settings;
@@ -16,6 +17,16 @@ function loadFailed() {
 function set(value) {
   settings = value;
   failed = false;
+
+  for (const listener of changeListeners) {
+    listener();
+  }
+}
+
+function onChange(listener) {
+  changeListeners.add(listener);
+
+  return () => changeListeners.delete(listener);
 }
 
 async function refresh() {
@@ -64,4 +75,4 @@ async function save(partial) {
   }
 }
 
-export { get, loadFailed, refresh, save };
+export { get, loadFailed, refresh, save, onChange };

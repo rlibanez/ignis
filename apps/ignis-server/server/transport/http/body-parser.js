@@ -4,8 +4,10 @@ const {incomingBinaryParser} = require('../../auth/incoming-share-config');
 // Import and sharing routers own their parsers and run before this middleware.
 function createBodyParser({settings, incomingShare}) {
   const binary = incomingBinaryParser(incomingShare);
+  const proxyParser = express.Router().use(require("../../body-limits").bodyLimits(settings));
   let json, previousLimit;
   return (req, res, next) => {
+    if (/^\/api\/proxy\/*$/i.test(req.path)) return proxyParser(req, res, next);
     const isBinary = req.method === 'POST' &&
       ['/api/fs/writeFile', '/api/fs/writeFile/'].includes(req.path) &&
       req.is('application/octet-stream');

@@ -1,6 +1,6 @@
 services:
   ignis:
-    image: ghcr.io/rlibanez/ignis:${IGNIS_VERSION:-1.0.0}
+    image: ghcr.io/rlibanez/ignis:${IGNIS_VERSION:-1.1.0}
     environment:
       IGNIS_SHARE_MAX_MIB: ${IGNIS_SHARE_MAX_MIB-32}
       IGNIS_SHARE_MAX_FILES: ${IGNIS_SHARE_MAX_FILES-100}

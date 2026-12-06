@@ -2,6 +2,7 @@
 const translateIgnis = (message, values = {}) => globalThis.IgnisI18n?.t(message, values) ?? message.replace(/\{(p\d+)\}/g, (match, key) => Object.hasOwn(values, key) ? String(values[key]) : match);
 import { setIcon } from "obsidian";
 import { checkForUpdate } from "../update-check.js";
+import { savedFormat } from "../tab-title.js";
 import * as serverSettings from "./server-settings.js";
 import { numberField, listField } from "./server-setting-fields.js";
 import { messageDefinition, blockDefinition } from "./settings-ui.js";
@@ -226,6 +227,11 @@ function serverSettingsGroups(tab) {
   return [
     {
       type: "group",
+      heading: translateIgnis("Appearance"),
+      items: [tabTitleField()],
+    },
+    {
+      type: "group",
       heading: translateIgnis("Caching"),
       items: [
         numberField({
@@ -289,6 +295,29 @@ function serverSettingsGroups(tab) {
       ],
     },
   ];
+}
+
+function tabTitleField() {
+  return {
+    name: translateIgnis("Browser tab title"),
+    desc: translateIgnis("Format used for the title of the webpage."),
+    render: (setting) => {
+      setting.addDropdown((dd) => {
+        dd.addOption("note-vault", translateIgnis("Note and vault name"));
+        dd.addOption("vault", translateIgnis("Vault name"));
+        dd.addOption("note", translateIgnis("Note name"));
+        dd.setValue(savedFormat());
+
+        dd.onChange(async (value) => {
+          const saved = await serverSettings.save({ tabTitle: value });
+
+          if (!saved) {
+            dd.setValue(savedFormat());
+          }
+        });
+      });
+    },
+  };
 }
 
 function getProxyMode() {

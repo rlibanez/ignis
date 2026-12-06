@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - Unreleased
+
+### Changed
+
+- Integrate upstream Ignis 0.9.1 and pin Obsidian to 1.15.1, preserving authenticated multi-user vaults, sharing, imports/exports and account isolation.
+- Add a dedicated Obsidian 1.15.1 editor save adapter for its promise-based save lifecycle, retaining conflict detection and recovery copies.
+- Support upstream streaming proxy responses, web embeds, browser tab titles and expanded Node/Electron shims.
+- Keep ordinary-user proxy restrictions, redirect/DNS checks, timeouts, response limits and concurrency bounds for streaming responses.
+- Permit terminal sign-out navigation despite Obsidian 1.15.1 navigation interception.
+- Bundle the ASAR extraction tool for reproducible container startup and update vulnerable WebSocket and process-spawning dependencies.
+
 ## [1.0.0] - 2026-11-30
 
 First release of the independent multi-user fork, based on upstream Ignis 0.9.0
@@ -43,6 +54,32 @@ and tested with Obsidian 1.14.4. Earlier entries below describe upstream release
 - Flat/upstream vault directories are not automatically adopted. Preserve existing data and use fresh roots plus the import workflow for incompatible installations.
 - Vault ZIP exports exclude accounts, memberships and sharing permissions and do not replace a full server backup.
 - See [v1.0.0 release notes](docs/releases/1.0.0.md) for compatibility, update and rollback instructions.
+## [0.9.1] - Katla (2026-12-04)
+
+### Added
+
+- Web viewer and web embeds in notes and Canvas, for sites that allow embedding.
+- Browser tab title setting.
+- `http` and `https` shims.
+- `webContents.sendInputEvent` and spellcheck dictionary shims.
+
+### Changed
+
+- Obsidian pinned at 1.15.1.
+- The cross-origin proxy supports streaming responses.
+- Requests through the cross-origin proxy are forwarded more accurately.
+- `Buffer` shim replaced with the `buffer` package.
+- Expanded `events` shim.
+
+### Fixed
+
+- `requestUrl` now works with APIs that require a User-Agent.
+- Offline installs with `OBSIDIAN_PACKAGE` no longer need network access.
+
+### Security
+
+- Image and attachment URLs no longer follow a symlink out of the vault.
+- The cross-origin proxy's private-address block covers IPv6 addresses.
 
 ## [0.9.0] - Katla (2026-11-04)
 

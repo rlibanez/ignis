@@ -1,18 +1,18 @@
 # Versionado del fork
 
-La versión propia comienza en **1.0.0** y se mantiene en `package.json` y en las
+La versión propia comienza en **1.1.0** y se mantiene en `package.json` y en las
 entradas raíz de `package-lock.json`. Los paquetes privados conservan su versión
 interna. La base upstream se registra por separado en `package.json > ignis.upstream`
 (versión y repositorio). La versión de Obsidian se lee del runtime instalado.
 
 ## Versión y compilación
 
-Ignis muestra `1.0.0` en la interfaz, el registro de arranque y `/api/version`.
-Ajustes > General enlaza a la release `v1.0.0`. El Gestor de bóvedas
+Ignis muestra `1.1.0` en la interfaz, el registro de arranque y `/api/version`.
+Ajustes > General enlaza a la release `v1.1.0`. El Gestor de bóvedas
 incluye las referencias de versión a upstream y Obsidian.
 
 Cada compilación genera un sello independiente para la caché de recursos.
-Los manifiestos de plugins usan el formato SemVer `1.0.0+build`.
+Los manifiestos de plugins usan el formato SemVer `1.1.0+build`.
 
 ## Docker
 
@@ -25,7 +25,7 @@ docker compose pull ignis
 docker compose up -d
 ```
 
-El Compose principal utiliza `ghcr.io/rlibanez/ignis:${IGNIS_VERSION:-1.0.0}`.
+El Compose principal utiliza `ghcr.io/rlibanez/ignis:${IGNIS_VERSION:-1.1.0}`.
 Compose lee `.env` para resolver la etiqueta y los valores que el servicio pasa
 explícitamente mediante `environment`. Las variables del shell tienen prioridad
 en esa interpolación; `--env-file otra-ruta` permite elegir otro archivo.
@@ -43,7 +43,7 @@ Para desarrollar o construir desde el código fuente, usar el override explícit
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
-Ese override construye `ignis-local:${IGNIS_VERSION:-1.0.0}`. Comprueba la versión
+Ese override construye `ignis-local:${IGNIS_VERSION:-1.1.0}`. Comprueba la versión
 contra `package.json` mediante el argumento de build. Docker ejecuta Node y npm
 dentro de la etapa de compilación. Al subir la versión del producto, actualizar
 `package.json`, su lockfile y las etiquetas por defecto de los archivos Compose.
@@ -57,11 +57,11 @@ Al integrar una nueva versión de upstream, actualizar `ignis.upstream` en
 ## Entorno y esquema de datos
 
 `.nvmrc` y Docker usan Node 22.23.4. La CI cubre también Node 24.22.1.
-La versión de producto `1.0.0`, la base upstream `0.9.0` y la versión del esquema
+La versión de producto `1.1.0`, la base upstream `0.9.1` y la versión del esquema
 SQLite `2` son identificadores independientes. El log lee `schemaVersion` del
 marcador `schema_info.version` validado al arrancar. Un mismo número de versión
 sin la estructura y checksum esperados no autoriza una migración.
 
 La preparación/publicación se realiza desde consola local según el
 [procedimiento de release](releasing.md), sin PR ni publicación automática.
-Consultar [las notas de v1.0.0](../releases/1.0.0.md) para actualización y rollback.
+Consultar [las notas de v1.1.0](../releases/1.1.0.md) para actualización y rollback.

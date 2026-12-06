@@ -1,5 +1,4 @@
 import { fsShim } from "./fs/index.js";
-import { installRequestUrlShim } from "./request-url.js";
 import { vaultService } from "@ignis/services";
 import { registerReadTransform } from "./fs/transforms.js";
 import {
@@ -111,6 +110,7 @@ export function applyVaultInfo(info) {
   const browserId = vaultService.browserVaultId(info.uuid || info.id);
   if (!browserId) throw new Error("Authenticated vault identity required");
   window.__currentVaultId = info.id;
+  window.__currentVaultName = info.name || info.id;
   window.__currentVaultUuid = info.uuid || null;
   window.__currentVaultMembership = info.membership || null;
   vaultService.rememberVault(vaultService.getCurrentVaultReference());
@@ -324,7 +324,6 @@ export function initialize() {
     window.__ignisBootReady = Promise.resolve();
   }
 
-  installRequestUrlShim();
   initWorkspacePatch();
   initPopoutGuard();
 }

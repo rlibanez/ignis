@@ -1,40 +1,99 @@
-const net = require("net");
 const http = require("http");
 const https = require("https");
 const zlib = require("zlib");
+const {Transform} = require("node:stream");
 const {
   addressAllowed,
+  ipLiteral,
   httpError,
   privateHostError,
   safeLookup,
 } = require("./ssrf-guard");
 
 const MAX_RESPONSE_BYTES = 50 * 1024 * 1024;
+const UPSTREAM_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_REDIRECTS = 5;
+const MAX_REDIRECT_BODY_BYTES = 64 * 1024;
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
+const FRAMING_HEADERS = new Set(["content-length", "transfer-encoding"]);
+const CREDENTIAL_HEADERS = new Set(["authorization", "cookie"]);
+const HOST_HEADER = new Set(["host"]);
+const REQUEST_BODY_HEADERS = new Set([
+  "content-type",
+  "content-encoding",
+  "content-language",
+  "content-location",
+]);
+const NORMALIZED_METHODS = new Set([
+  "DELETE",
+  "GET",
+  "HEAD",
+  "OPTIONS",
+  "POST",
+  "PUT",
+]);
 
 function sameOrigin(a, b) {
   return a.protocol === b.protocol && a.host === b.host;
 }
 
-// Let the proxy handle the Content-Length and Transfer-Encoding headers itself.
-function stripRequestFramingHeaders(headers) {
+function withoutHeaders(headers, names) {
   const out = {};
 
   for (const [key, val] of Object.entries(headers)) {
-    const lower = key.toLowerCase();
-
-    if (lower === "content-length" || lower === "transfer-encoding") {
-      continue;
+    if (!names.has(key.toLowerCase())) {
+      out[key] = val;
     }
-
-    out[key] = val;
   }
 
   return out;
 }
 
-function requestOnce(targetUrl, method, headers, body, timeoutMs, lookup = safeLookup) {
+// Let the proxy handle the Content-Length and Transfer-Encoding headers itself.
+function stripRequestFramingHeaders(headers) {
+  return withoutHeaders(headers, FRAMING_HEADERS);
+}
+
+function normalizeMethod(method) {
+  const isAsciiWord = typeof method === "string" && /^[a-z]+$/i.test(method);
+  const upper = isAsciiWord ? method.toUpperCase() : null;
+
+  return NORMALIZED_METHODS.has(upper) ? upper : method;
+}
+
+function redirectBecomesGet(status, method) {
+  if (status === 303) {
+    return method !== "GET" && method !== "HEAD";
+  }
+
+  return (status === 301 || status === 302) && method === "POST";
+}
+
+function upstreamTooLarge() {
+  return httpError(413, "Upstream response too large", {
+    code: "upstream-too-large",
+    expose: true,
+  });
+}
+
+function connectionError(e) {
+  if (e.block || e.expose || !e.code) {
+    return e;
+  }
+
+  return httpError(502, `Upstream connection failed (${e.code})`, {
+    code: e.code,
+    expose: true,
+  });
+}
+
+function requestOnce(
+  targetUrl,
+  method,
+  headers,
+  body,
+  { signal, idleTimeoutMs = UPSTREAM_IDLE_TIMEOUT_MS, timeoutMs, lookup = safeLookup } = {},
+) {
   return new Promise((resolve, reject) => {
     const mod = targetUrl.protocol === "https:" ? https : http;
     const outHeaders = stripRequestFramingHeaders(headers);
@@ -46,22 +105,59 @@ function requestOnce(targetUrl, method, headers, body, timeoutMs, lookup = safeL
       outHeaders["Content-Length"] = Buffer.byteLength(body);
     }
 
-    let deadline;
+    let response = null;
+
     const req = mod.request(
       targetUrl,
-      { method, headers: outHeaders, lookup },
-      response => {
-        response.once("end", () => clearTimeout(deadline));
-        response.once("close", () => clearTimeout(deadline));
-        resolve(response);
+      {
+        method,
+        headers: outHeaders,
+        lookup,
+        signal,
+        timeout: idleTimeoutMs,
+      },
+      (res) => {
+        response = res;
+        resolve(res);
       },
     );
-    req.on("error", error => { clearTimeout(deadline); reject(error); });
-    // Bound the complete hop, including DNS, headers and a slow response body.
+
+    req.on("timeout", () => {
+      const timedOut = httpError(504, "Upstream timed out", {
+        code: "upstream-timeout",
+        expose: true,
+      });
+
+      if (response) {
+        response.destroy(timedOut);
+      }
+
+      req.destroy(timedOut);
+    });
+
+    req.on("upgrade", (_, socket) => {
+      socket.destroy();
+      reject(
+        httpError(502, "Upstream switched protocols", {
+          code: "upstream-upgrade",
+          expose: true,
+        }),
+      );
+    });
+
+    let deadline;
     if (timeoutMs) {
-      deadline = setTimeout(() => req.destroy(new Error("Upstream timeout")), timeoutMs);
+      deadline = setTimeout(() => {
+        const error = httpError(504, "Upstream timed out", {code:"upstream-timeout",expose:true});
+        response?.destroy(error);req.destroy(error);
+      }, timeoutMs);
       deadline.unref();
+      req.once("response", res => {
+        res.once("end", () => clearTimeout(deadline));
+        res.once("close", () => clearTimeout(deadline));
+      });
     }
+    req.on("error", (e) => { clearTimeout(deadline);reject(connectionError(e)); });
 
     if (hasBody) {
       req.write(body);
@@ -71,10 +167,30 @@ function requestOnce(targetUrl, method, headers, body, timeoutMs, lookup = safeL
   });
 }
 
+function discardRedirectBody(res) {
+  let received = 0;
+
+  res.on("data", (chunk) => {
+    received += chunk.length;
+
+    if (received > MAX_REDIRECT_BODY_BYTES) {
+      res.destroy();
+    }
+  });
+}
+
 // Follow redirects manually so every hop runs through safeLookup and is re-checked.
-async function proxyRequest({ url, method, headers, body, allowedTarget, timeoutMs, lookup }) {
+async function proxyRequest({
+  url,
+  method,
+  headers,
+  body,
+  signal,
+  idleTimeoutMs,
+  allowedTarget, timeoutMs, lookup,
+}) {
   let current = new URL(url);
-  let currentMethod = method;
+  let currentMethod = normalizeMethod(method);
   let currentHeaders = headers;
   let currentBody = body;
 
@@ -85,8 +201,10 @@ async function proxyRequest({ url, method, headers, body, allowedTarget, timeout
     }
 
     // An IP-literal host skips DNS, so safeLookup never runs for it; check it here.
-    if (net.isIP(current.hostname) && !addressAllowed(current.hostname)) {
-      throw privateHostError(current.hostname);
+    const literal = ipLiteral(current.hostname);
+
+    if (literal && !addressAllowed(literal)) {
+      throw privateHostError(literal);
     }
 
     const res = await requestOnce(
@@ -94,57 +212,88 @@ async function proxyRequest({ url, method, headers, body, allowedTarget, timeout
       currentMethod,
       currentHeaders,
       currentBody,
-      timeoutMs,
-      lookup,
+      { signal, idleTimeoutMs, timeoutMs, lookup },
     );
 
     if (!REDIRECT_CODES.has(res.statusCode) || !res.headers.location) {
       return res;
     }
 
-    res.resume();
+    discardRedirectBody(res);
     const next = new URL(res.headers.location, current);
+
+    currentHeaders = withoutHeaders(currentHeaders, HOST_HEADER);
 
     // The caller did not choose the redirect target, so credentials do not cross origins.
     if (!sameOrigin(current, next)) {
-      currentHeaders = { ...currentHeaders };
-
-      for (const key of Object.keys(currentHeaders)) {
-        const lower = key.toLowerCase();
-
-        if (lower === "authorization" || lower === "cookie") {
-          delete currentHeaders[key];
-        }
-      }
+      currentHeaders = withoutHeaders(currentHeaders, CREDENTIAL_HEADERS);
     }
 
-    // 301/302/303 turn a non-GET follow-up into a GET; 307/308 preserve method and body.
-    if (res.statusCode !== 307 && res.statusCode !== 308) {
-      if (currentMethod !== "GET" && currentMethod !== "HEAD") {
-        currentMethod = "GET";
-        currentBody = null;
-      }
+    if (redirectBecomesGet(res.statusCode, currentMethod)) {
+      currentMethod = "GET";
+      currentBody = null;
+      currentHeaders = withoutHeaders(currentHeaders, REQUEST_BODY_HEADERS);
     }
 
     current = next;
   }
 
-  throw httpError(508, "Too many redirects");
+  throw httpError(508, "Too many redirects", {
+    code: "too-many-redirects",
+    expose: true,
+  });
+}
+
+function createBodyDecompressor(res) {
+  const isBodiless =
+    res.req.method === "HEAD" ||
+    res.statusCode === 204 ||
+    res.statusCode === 304;
+
+  if (isBodiless) {
+    return null;
+  }
+
+  const encoding = (res.headers["content-encoding"] || "").toLowerCase();
+
+  if (encoding === "gzip" || encoding === "x-gzip") {
+    return zlib.createGunzip();
+  }
+
+  if (encoding === "deflate") {
+    return zlib.createInflate();
+  }
+
+  if (encoding === "br") {
+    return zlib.createBrotliDecompress();
+  }
+
+  return null;
+}
+
+function relayedHeaders(res) {
+  // Strip hop-by-hop and encoding headers; the body is already decompressed.
+  const skipHeaders = new Set([
+    "content-encoding",
+    "transfer-encoding",
+    "content-length",
+    "connection",
+  ]);
+  const headers = {};
+
+  for (const [key, val] of Object.entries(res.headers)) {
+    if (!skipHeaders.has(key.toLowerCase())) {
+      headers[key] = val;
+    }
+  }
+
+  return headers;
 }
 
 function readBody(res, maxBytes) {
   return new Promise((resolve, reject) => {
-    const encoding = (res.headers["content-encoding"] || "").toLowerCase();
     let stream = res;
-    let decompressor = null;
-
-    if (encoding === "gzip" || encoding === "x-gzip") {
-      decompressor = zlib.createGunzip();
-    } else if (encoding === "deflate") {
-      decompressor = zlib.createInflate();
-    } else if (encoding === "br") {
-      decompressor = zlib.createBrotliDecompress();
-    }
+    const decompressor = createBodyDecompressor(res);
 
     if (decompressor) {
       stream = res.pipe(decompressor);
@@ -173,7 +322,7 @@ function readBody(res, maxBytes) {
       total += chunk.length;
 
       if (total > maxBytes) {
-        fail(httpError(413, "Upstream response too large"));
+        fail(upstreamTooLarge());
         return;
       }
 
@@ -189,46 +338,65 @@ function readBody(res, maxBytes) {
       resolve(Buffer.concat(chunks));
     });
 
-    stream.on("error", (e) => fail(httpError(502, e.message)));
-    res.on("error", (e) => fail(httpError(502, e.message)));
+    if (decompressor) {
+      decompressor.on("error", () =>
+        fail(
+          httpError(502, "Could not decode the upstream response", {
+            code: "decode-failed",
+            expose: true,
+          }),
+        ),
+      );
+    }
+
+    res.on("error", (e) => fail(connectionError(e)));
   });
 }
 
-async function relayOnce({ url, method, headers, body, allowedTarget, timeoutMs, lookup, maxBytes = MAX_RESPONSE_BYTES }) {
-  const upstream = await proxyRequest({ url, method, headers, body, allowedTarget, timeoutMs, lookup });
+async function relayOnce(args) {
+  const maxBytes = args.maxBytes ?? MAX_RESPONSE_BYTES;
+  const upstream = await proxyRequest(args);
   const declaredLength = Number(upstream.headers["content-length"]);
 
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
     upstream.destroy();
-    return { tooLarge: true };
+    throw upstreamTooLarge();
   }
 
   const respBody = await readBody(upstream, maxBytes);
 
-  // Strip hop-by-hop and encoding headers; the body is already decompressed.
-  const skipHeaders = new Set([
-    "content-encoding",
-    "transfer-encoding",
-    "content-length",
-    "connection",
-  ]);
-  const respHeaders = {};
+  return {
+    status: upstream.statusCode,
+    headers: relayedHeaders(upstream),
+    body: respBody.toString("base64"),
+  };
+}
 
-  for (const [key, val] of Object.entries(upstream.headers)) {
-    if (!skipHeaders.has(key.toLowerCase())) {
-      respHeaders[key] = val;
+async function openRelayStream(args) {
+  const upstream = await proxyRequest(args);
+  const decompressor = createBodyDecompressor(upstream);
+  const bodyStreams = decompressor ? [upstream, decompressor] : [upstream];
+  if (args.maxBytes !== undefined) {
+    if (Number(upstream.headers["content-length"]) > args.maxBytes) {
+      upstream.destroy();throw upstreamTooLarge();
     }
+    let received = 0;
+    bodyStreams.push(new Transform({transform(chunk, encoding, callback) {
+      received += chunk.length;
+      callback(received > args.maxBytes ? upstreamTooLarge() : null, chunk);
+    }}));
   }
 
   return {
     status: upstream.statusCode,
-    headers: respHeaders,
-    body: respBody.toString("base64"),
+    headers: relayedHeaders(upstream),
+    bodyStreams,
   };
 }
 
 module.exports = {
   relayOnce,
+  openRelayStream,
   proxyRequest,
   requestOnce,
   stripRequestFramingHeaders,

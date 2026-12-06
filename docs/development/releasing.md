@@ -4,13 +4,13 @@ Este procedimiento prepara y publica releases del fork sin pull request. Ningún
 workflow actual publica imágenes o crea una GitHub Release automáticamente.
 La CI se ejecuta al hacer push, también para etiquetas.
 
-## Preparación de v1.0.0
+## Preparación de v1.1.0
 
-- Producto y lockfile: `1.0.0`; Compose y `.env.example`: `1.0.0`.
-- Upstream: `0.9.0`, ya integrado hasta `5703ec8`.
-- Obsidian probado: `1.14.4`; esquema SQLite vigente: `2`.
+- Producto y lockfile: `1.1.0`; Compose y `.env.example`: `1.1.0`.
+- Upstream: `0.9.1`, ya integrado hasta `9c55e7f`.
+- Obsidian probado: `1.15.1`; esquema SQLite vigente: `2`.
 - Node local/Docker: `22.23.4`; CI adicional: `24.22.1`.
-- Notas públicas: [v1.0.0](../releases/1.0.0.md). Revisar fecha del changelog y
+- Notas públicas: [cambios pendientes](../../CHANGELOG.md#110---unreleased). Revisar fecha del changelog y
   compatibilidad de actualización antes de cerrar el commit.
 - El README conserva íntegro el README upstream en un `<details>` cerrado.
 - Mantener fuera del commit `.env`, credenciales, datos/bóvedas, assets privados
@@ -38,7 +38,7 @@ npm run test:content-faults
 npm run test:large-imports
 ```
 
-Con Chrome instalado y assets privados de Obsidian 1.14.4 fuera del repositorio,
+Con Chrome instalado y assets privados de Obsidian 1.15.1 fuera del repositorio,
 exportar `IGNIS_E2E_OBSIDIAN_ASSETS` con su directorio absoluto y, si hace falta,
 `IGNIS_CHROME_PATH`. Ejecutar:
 
@@ -66,7 +66,7 @@ correctos ya añadidos al índice, crear el commit en `develop`:
 ```sh
 git diff --check
 git diff --cached
-git commit -m "release v1.0.0"
+git commit -m "release v1.1.0"
 git push origin develop
 ```
 
@@ -88,12 +88,12 @@ ese commit en `main` antes de etiquetar. No hay merge commit adicional en este f
 
 ## Etiqueta, imagen y notas públicas
 
-Comprobar que `v1.0.0` no existe ya localmente ni en el remoto. Desde `main`, limpio
+Comprobar que `v1.1.0` no existe ya localmente ni en el remoto. Desde `main`, limpio
 y con CI aprobada:
 
 ```sh
-git tag -a v1.0.0 -m "Ignis v1.0.0"
-git push origin v1.0.0
+git tag -a v1.1.0 -m "Ignis v1.1.0"
+git push origin v1.1.0
 ```
 
 El script usa `ghcr.io/rlibanez/ignis` por defecto y admite `IGNIS_IMAGE` para cambiarlo.
@@ -103,14 +103,14 @@ local desde esa revisión:
 
 ```sh
 npm run docker:build
-node scripts/check-image.mjs ghcr.io/rlibanez/ignis:1.0.0
+node scripts/check-image.mjs ghcr.io/rlibanez/ignis:1.1.0
 ```
 
 Publicar la versión multiarquitectura sin mover todavía `latest`:
 
 ```sh
 npm run docker:build -- --push --no-latest
-docker buildx imagetools inspect ghcr.io/rlibanez/ignis:1.0.0
+docker buildx imagetools inspect ghcr.io/rlibanez/ignis:1.1.0
 ```
 
 Comprobar que el paquete GHCR sea público si se ofrece instalación sin
@@ -121,11 +121,11 @@ arranque del artefacto publicado en los entornos de destino que se anuncien.
 Cuando la versión publicada esté validada, promocionar ese mismo manifiesto:
 
 ```sh
-docker buildx imagetools create -t ghcr.io/rlibanez/ignis:latest ghcr.io/rlibanez/ignis:1.0.0
+docker buildx imagetools create -t ghcr.io/rlibanez/ignis:latest ghcr.io/rlibanez/ignis:1.1.0
 ```
 
-Crear manualmente la GitHub Release sobre la etiqueta existente `v1.0.0`, título
-`Ignis v1.0.0`, usando [las notas públicas](../releases/1.0.0.md). Ajustar los enlaces
+Crear manualmente la GitHub Release sobre la etiqueta existente `v1.1.0`, título
+`Ignis v1.1.0`, usando las notas públicas de la nueva release. Ajustar los enlaces
 relativos al pegarlas en GitHub. No marcar como publicada la distribución Docker
 hasta que el tag esté disponible y verificado. Registrar el commit y los digests
 publicados; no mover ni reutilizar una etiqueta de versión ya liberada.

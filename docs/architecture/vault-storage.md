@@ -1,6 +1,6 @@
 # Almacenamiento de bóvedas por propietario
 
-Las instalaciones de Ignis 1.0.0 (esquema de identidad 2) utilizan:
+Las instalaciones de Ignis 1.0.0 y 1.1.0 (esquema de identidad 2) utilizan:
 
 ```text
 VAULT_ROOT/

@@ -1,6 +1,6 @@
 # Operación y recuperación del monolito
 
-Ignis 1.0.0 utiliza el esquema de identidad **2**. Las instalaciones nuevas lo
+Ignis 1.0.0 y 1.1.0 utilizan el esquema de identidad **2**. Las instalaciones nuevas lo
 crean al arrancar. Se admite una migración transaccional únicamente desde el
 esquema anterior reconocido, marcado 1 o 4, con su estructura y checksum exactos;
 se añade el historial de compartición sin reconstruir eventos pasados. Cualquier
@@ -8,7 +8,7 @@ otra base incompatible se rechaza y se conserva, sin borrado ni reset automátic
 Consultar [las notas de actualización de v1.0.0](../releases/1.0.0.md#updating-and-compatibility)
 antes de sustituir una instalación existente.
 
-Los assets privados de Obsidian se fijan en 1.14.4; no se incluyen en el repositorio
+Los assets privados de Obsidian se fijan en 1.15.1; no se incluyen en el repositorio
 ni en la imagen. Las vistas /setup, /login y /reset-password y la recepción Android
 /share-target tienen sus propias fronteras públicas; las APIs de contenido y
 administración permanecen protegidas.

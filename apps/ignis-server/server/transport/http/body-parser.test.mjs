@@ -11,7 +11,7 @@ async function fixture(run) {
   const settings = {get:()=>limit, MAX_BODY_BACKSTOP:512};
   const app = express();
   app.use(createBodyParser({settings,incomingShare:{maxMiB:1}}));
-  app.post(['/api/fs/appendFile','/api/fs/writeFile'],(req,res)=>{
+  app.post(['/api/fs/appendFile','/api/fs/writeFile','/api/proxy'],(req,res)=>{
     handled++;
     res.json({bytes:Buffer.isBuffer(req.body.content)?req.body.content.length:Buffer.byteLength(req.body.content)});
   });
@@ -73,4 +73,14 @@ it('accepts the exact JSON limit and rejects the next byte',async()=>fixture(asy
     expect((await send(exact,{chunked})).status).toBe(200);
     expect((await send(Buffer.concat([exact,Buffer.from(' ')]),{chunked})).status).toBe(413);
   }
+}));
+
+it('parses proxy envelopes through the production middleware and preserves separate file-write limits',async()=>fixture(async({send,setLimit})=>{
+ for(const path of ['/api/proxy','/api/proxy/','/API/PROXY']){
+  expect((await send(json(200),{path})).status).toBe(200);
+  expect((await send(json(66000),{path,chunked:true})).status).toBe(413);
+  expect((await send(gzipSync(json(66000)),{path,chunked:true,encoding:'gzip'})).status).toBe(413);
+ }
+ expect((await send(json(200))).status).toBe(413);
+ setLimit(300);expect((await send(json(200))).status).toBe(200);
 }));

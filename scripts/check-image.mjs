@@ -9,7 +9,7 @@ const fs=require('node:fs'),http=require('node:http'),assert=require('node:asser
 fs.mkdirSync('/tmp/obsidian');
 fs.writeFileSync('/tmp/obsidian/index.html','<script src="app.js"></script>');
 fs.writeFileSync('/tmp/obsidian/app.js','');
-fs.writeFileSync('/tmp/obsidian/package.json',JSON.stringify({version:'1.14.4'}));
+fs.writeFileSync('/tmp/obsidian/package.json',JSON.stringify({version:'1.15.1'}));
 const {createApplication}=require('./apps/ignis-server/server/app/create-application');
 const app=createApplication();
 const identity=require('./apps/ignis-server/server/version').getInfo();

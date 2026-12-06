@@ -4,6 +4,12 @@ import { sendRequest } from "../util/send-request.js";
 
 const listeners = new Map();
 
+let adblockLists = [
+  "https://easylist.to/easylist/easylist.txt",
+  "https://easylist.to/easylist/easyprivacy.txt",
+];
+let adblockFrequency = 4;
+
 const syncHandlers = {
   vault: () => {
     if (!window.__vaultConfig || window.__ignisAuth?.blocked) {
@@ -27,6 +33,24 @@ const syncHandlers = {
   ); return {...flat, policy: {...flat, corePlugins: {}, communityPlugins: [], privatePlugins: []}, status: "not managed", source: "", diagnostics: []}; },
 
   "plugin-script-root": () => null,
+  trash: () => false,
+  "popup-token": () => "ignis",
+
+  "adblock-lists": (lists) => {
+    if (Array.isArray(lists)) {
+      adblockLists = lists;
+    }
+
+    return adblockLists;
+  },
+
+  "adblock-frequency": (frequency) => {
+    if (typeof frequency === "number") {
+      adblockFrequency = frequency;
+    }
+
+    return adblockFrequency;
+  },
 
   terms: () => {
     if (!window.__obsidianTerms) {
@@ -141,9 +165,7 @@ async function handleRequestUrl(requestId, request) {
       body: result.body,
     });
   } catch (e) {
-    ipcRenderer._emit(requestId, {
-      error: e.message,
-    });
+    ipcRenderer._emit(requestId, { error: e });
   }
 }
 

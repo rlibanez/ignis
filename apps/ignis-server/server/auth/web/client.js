@@ -40,6 +40,15 @@ var translateIgnis = (message, values = {}) => globalThis.IgnisI18n?.t(message, 
     csrfAt = 0,
     refresh = null;
   let vaultCatalog = null, renaming = null, relocation = null, relocationTimer;
+  // Obsidian 1.15.1 cancels cross-document navigation to other same-origin
+  // paths. Once locked, its native editor must not block our terminal exits.
+  window.navigation?.addEventListener("navigate", event => {
+    if (!blocked || event.destination?.sameDocument || !event.destination?.url) return;
+    const destination = new URL(event.destination.url, location.href);
+    if (destination.origin === location.origin &&
+        ["/login", "/", "/index.html"].includes(destination.pathname))
+      event.stopImmediatePropagation();
+  }, {capture: true});
   const pending = new Set();
   const xhrs = new Set();
   const requests = new WeakMap();

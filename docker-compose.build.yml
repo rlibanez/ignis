@@ -2,9 +2,9 @@
 # docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 services:
   ignis:
-    image: ignis-local:${IGNIS_VERSION:-1.0.0}
+    image: ignis-local:${IGNIS_VERSION:-1.1.0}
     build:
       context: .
       dockerfile: apps/ignis-server/Dockerfile
       args:
-        IGNIS_VERSION: ${IGNIS_VERSION:-1.0.0}
+        IGNIS_VERSION: ${IGNIS_VERSION:-1.1.0}

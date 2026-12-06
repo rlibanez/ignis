@@ -26,6 +26,7 @@ import { installReadingLock } from "./reading-lock.js";
 import { installRenameKeyboard } from "./rename-keyboard.js";
 
 import {installUiRuntime} from "./ui-runtime.js";
+import { installTabTitle } from "./tab-title.js";
 
 class IgnisBridgePlugin extends Plugin {
   async onload() {
@@ -39,6 +40,7 @@ class IgnisBridgePlugin extends Plugin {
       this._pluginTogglesUnsub = watchPluginToggles();
     }
 
+    this._tabTitleUnsub = installTabTitle(this.app);
     patchSettingsModal(this);
     installRenameKeyboard(this);
 
@@ -82,6 +84,10 @@ class IgnisBridgePlugin extends Plugin {
 
   onunload() {
     this._uiRuntimeDispose?.();
+    if (this._tabTitleUnsub) {
+      this._tabTitleUnsub();
+    }
+
     if (this._statusBarUnsub) {
       this._statusBarUnsub();
     }

@@ -14,6 +14,10 @@ export async function vaultExportUi(client,vault,{native,file=native?'Note.md':'
   await client.run(`Array.from(document.querySelectorAll('.popover-item')).find(el=>el.textContent.trim()==='Export vault').click()`);
   await client.wait(`!!document.querySelector('.ignis-export-options')`,'export dialog');
   await client.run(`Promise.allSettled(document.getAnimations().map(animation=>animation.finished))`);
+  // Obsidian 1.15.1 phone sheets also use a requestAnimationFrame spring,
+  // which is not listed by getAnimations(). Measure after it reaches rest.
+  if(process.argv.includes('--mobile')&&!process.argv.includes('--tablet'))
+   await client.wait(`(()=>{const root=document.querySelector('.ignis-export-options').closest('.modal');return Math.abs(new DOMMatrixReadOnly(getComputedStyle(root).transform).m42)<0.1;})()`,'export phone sheet opening animation finishes');
   const layout=await client.run(`(()=>{const root=document.querySelector('.ignis-export-options').closest('.modal'),r=root.getBoundingClientRect(),buttons=[...root.querySelectorAll('.modal-button-container button')].map(b=>{const r=b.getBoundingClientRect();return {text:b.textContent,y:r.y,width:r.width};});return {width:r.width,left:r.left,top:r.top,height:r.height,viewport:innerHeight,overflow:root.scrollWidth>root.clientWidth+1,buttons};})()`);
   assert.equal(await client.run(`(()=>{const root=document.querySelector('.ignis-export-options').closest('.modal'),button=root.querySelector('.mod-cta'),r=button.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.modal')===root;})()`),true,'our export actions remain above the original manager');
   assert.equal(layout.overflow,false);assert.ok(layout.left>=0&&layout.top>=0);
