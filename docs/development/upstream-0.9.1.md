@@ -1,7 +1,8 @@
 # Integración de upstream 0.9.1
 
-Integración preparada en `develop`, sin commit ni publicación. Base del fork:
-`e900b64`; upstream: `9c55e7f` (Ignis 0.9.1). Producto preparado como 1.1.0,
+Integración incorporada en `develop` mediante `ad13aff`, seguida de la actualización
+de dependencias (`2cb8d01`) y Svelte 5 (`9eeb451`). Base del fork: `e900b64`;
+upstream: `9c55e7f` (Ignis 0.9.1). Producto preparado como 1.1.0,
 con Obsidian 1.15.1. El esquema de identidad continúa en 2.
 
 ## Decisiones de integración
@@ -77,8 +78,11 @@ En la verificación posterior de dependencias, la suite completa en Node 22.23.4
 pasa con 2.961 pruebas y los flujos reales de escritorio y móvil pasan. Bajo carga
 se observó una intermitencia en la prueba de cancelación del proxy y un timeout
 al finalizar el cambio de propietario en escritorio; la suite en Node 22 y la
-repetición aislada de escritorio pasan. Estos casos merecen seguimiento si vuelven
-a aparecer en CI; no se han relajado las comprobaciones para ocultarlos.
+repetición aislada de escritorio pasan. Posteriormente, la prueba de cambio de
+propietario se corrigió para esperar las escrituras confirmadas del editor y del
+layout antes de iniciar la acción; pasó en escritorio y móvil. La intermitencia
+del proxy merece seguimiento si reaparece en CI. No se han relajado las
+protecciones de guardado para ocultar estos casos.
 
 ## Dependencias y límites
 
@@ -133,6 +137,6 @@ su validez con nombres permitidos y rechazados. La prueba de cambio de propietar
 espera la confirmación de las escrituras del editor y del layout antes de ejecutar
 la acción, manteniendo las protecciones de guardado.
 
-No se han publicado imágenes, creado etiquetas ni modificado datos de una
-instalación real. Los assets de Obsidian, credenciales y resultados temporales
+En las verificaciones descritas no se publicaron imágenes, crearon etiquetas ni
+modificaron datos de una instalación real. Los assets de Obsidian, credenciales y resultados temporales
 quedan fuera del commit.

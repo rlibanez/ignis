@@ -10,7 +10,7 @@ and compatibility shim, adding authentication, ownership, permissions and sharin
 The fork has its own releases; this version is based on upstream **0.9.1** and
 is tested with **Obsidian 1.15.1**.
 
-[v1.1.0 changes](CHANGELOG.md#110---unreleased) · [Changelog](CHANGELOG.md) ·
+[v1.1.0 release notes](docs/releases/1.1.0.md) · [Changelog](CHANGELOG.md) ·
 [Operation and recovery](docs/architecture/operations.md) ·
 [Report an issue](https://github.com/rlibanez/ignis/issues)
 
@@ -169,7 +169,7 @@ Upgrading this fork from v1.0.0 to v1.1.0 keeps identity schema 2 and the existi
 accounts, vault identities and sharing permissions. The editor runtime changes to
 Obsidian 1.15.1. Keep a complete backup before updating.
 
-Read the [v1.0.0 compatibility and update notes](docs/releases/1.0.0.md#updating-and-compatibility)
+Read the [v1.1.0 compatibility and update notes](docs/releases/1.1.0.md#updating-and-compatibility)
 before replacing an existing installation. Back up both the identity data and vault
 files from the same stopped state, together with your deployment configuration.
 Only explicitly recognized database schemas are upgraded; incompatible databases

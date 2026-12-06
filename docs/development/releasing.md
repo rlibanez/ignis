@@ -10,11 +10,51 @@ La CI se ejecuta al hacer push, también para etiquetas.
 - Upstream: `0.9.1`, ya integrado hasta `9c55e7f`.
 - Obsidian probado: `1.15.1`; esquema SQLite vigente: `2`.
 - Node local/Docker: `22.23.4`; CI adicional: `24.22.1`.
-- Notas públicas: [cambios pendientes](../../CHANGELOG.md#110---unreleased). Revisar fecha del changelog y
-  compatibilidad de actualización antes de cerrar el commit.
+- Notas públicas: [v1.1.0](../releases/1.1.0.md); changelog fechado el 6 de diciembre de 2026.
+  Si cambia el día de publicación, actualizar la fecha antes de cerrar el commit.
 - El README conserva íntegro el README upstream en un `<details>` cerrado.
 - Mantener fuera del commit `.env`, credenciales, datos/bóvedas, assets privados
   de Obsidian y resultados locales de las pruebas.
+
+## Estado de preparación revisado el 6 de diciembre de 2026
+
+Candidato funcional: `9eeb451`, con cambios posteriores limitados a documentación.
+Las comprobaciones usan datos temporales, sin modificar instalaciones reales.
+
+- Lint y compilación correctos. La suite pasa en Node **22.23.4 y 24.22.1**:
+  228 archivos, 2.961 pruebas aprobadas y una omitida en cada versión.
+- La prueba omitida de disco lleno se verifica por separado: **16 casos** de
+  recuperación de almacenamiento aprobados en un contenedor con tmpfs aislado.
+- Auditoría npm consultada de nuevo: **cero vulnerabilidades** conocidas.
+- Web de documentación compilada con Astro 7: 19 páginas e índice de búsqueda
+  generados; enlaces locales de la documentación de release comprobados.
+- Imagen local `ignis:svelte5-smoke` del candidato funcional: arranque, acceso y
+  parada correctos en AMD64 con Node 22.23.4. No es una imagen publicada.
+- Cinco variantes de gestión sintética, carga acotada con 1.000/10.000 archivos e
+  importación real de un ZIP próximo a 1 GiB con archivos de 512 MiB aprobadas.
+- Obsidian 1.15.1: guardado, conflictos, recuperación, permisos, aislamiento,
+  descargas y transferencias de bóvedas aprobados en escritorio y móvil.
+- Paridad de gestión en tableta con Obsidian real: 54 estados sin diferencias
+  entre el host nativo y el host sin bóveda.
+- Acceso, setup, restablecimiento y compartir: cuatro páginas en siete tamaños,
+  claro/oscuro; estados terminales y recuperación comprobados con CSS nativo.
+- La compilación conserva avisos de `eval`, accesibilidad del `ListItem` heredado
+  y la clase de modal creada dentro del adaptador de host. No son errores de
+  compilación ni vulnerabilidades comunicadas por npm; siguen como deuda técnica.
+
+La consulta pública de GitHub confirma que `main` y `develop` remotos permanecen
+en `e900b64` y que no existe `v1.1.0`. La CI remota disponible corresponde a
+v1.0.0, **no al candidato local**. Antes de fusionar/publicar sigue pendiente:
+
+1. Crear y subir el commit definitivo de preparación y esperar su CI.
+2. Ejecutar `real-runtime` en el runner privado, o conservar evidencia local
+   equivalente sobre el mismo código; un job omitido no cuenta como aprobado.
+3. Ensayar la actualización de una copia representativa de una instalación
+   v1.0.0 y su recuperación, sin usar los datos de producción directamente.
+4. Construir y comprobar los artefactos finales AMD64 y ARM64 desde la revisión
+   definitiva. Las pruebas locales AMD64 no certifican la ejecución ARM64.
+5. Fusionar, etiquetar y publicar manualmente siguiendo los pasos siguientes;
+   verificar imagen y permisos GHCR antes de promover `latest`.
 
 ## Verificación previa
 
@@ -125,7 +165,7 @@ docker buildx imagetools create -t ghcr.io/rlibanez/ignis:latest ghcr.io/rlibane
 ```
 
 Crear manualmente la GitHub Release sobre la etiqueta existente `v1.1.0`, título
-`Ignis v1.1.0`, usando las notas públicas de la nueva release. Ajustar los enlaces
+`Ignis v1.1.0`, usando las [notas públicas de v1.1.0](../releases/1.1.0.md). Ajustar los enlaces
 relativos al pegarlas en GitHub. No marcar como publicada la distribución Docker
 hasta que el tag esté disponible y verificado. Registrar el commit y los digests
 publicados; no mover ni reutilizar una etiqueta de versión ya liberada.
