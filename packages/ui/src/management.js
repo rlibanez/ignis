@@ -1,3 +1,4 @@
+import {mount,unmount} from "svelte";
 import {deviceSettings, hasDeviceSettings, hasMobileDeviceSettings} from "../../management/src/device-settings.js";
 import {showManagementNotice} from "../../management/src/ui-notice.js";
 import {createUiElement,uiRuntime} from "../../management/src/ui-controls.js";
@@ -26,9 +27,9 @@ function element(tag,options={}) {
 }
 const icons=new WeakMap();
 function setIcon(target,name){
-  icons.get(target)?.$destroy();target.replaceChildren();
+  const previous=icons.get(target);if(previous)void unmount(previous);target.replaceChildren();
   const Icon=({x:X,eye:Eye,'eye-off':EyeOff,user:User,'arrow-left':ArrowLeft,settings:Settings})[name] || X;
-  icons.set(target,new Icon({target,props:{size:18}}));
+  icons.set(target,mount(Icon,{target,props:{size:18}}));
 }
 export class BrowserModal {
   constructor(){
@@ -96,7 +97,7 @@ export class BrowserModal {
     if(document.activeElement===this.previousFocus)this.containerEl.querySelector('button,input')?.focus();
     return this;
   }
-  close(){if(!this.containerEl.isConnected)return;this.onClose?.();document.removeEventListener('keydown',this.keydown);window.removeEventListener('ignis:auth-lost',this.lost);window.removeEventListener('pagehide',this.lost);this.containerEl.remove();if(this.previousFocus?.isConnected)this.previousFocus.focus();}
+  close(){if(!this.containerEl.isConnected)return;for(const target of this.containerEl.querySelectorAll("*")){const icon=icons.get(target);if(icon){void unmount(icon);icons.delete(target);}}this.onClose?.();document.removeEventListener('keydown',this.keydown);window.removeEventListener('ignis:auth-lost',this.lost);window.removeEventListener('pagehide',this.lost);this.containerEl.remove();if(this.previousFocus?.isConnected)this.previousFocus.focus();}
 }
 let sequence=0;
 class Notice {

@@ -1,7 +1,7 @@
 <script>
 const translateIgnis = (message, values = {}) => globalThis.IgnisI18n?.t(message, values) ?? message.replace(/\{(p\d+)\}/g, (match, key) => Object.hasOwn(values, key) ? String(values[key]) : match);
 
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, createEventDispatcher } from "svelte";
   import {openAccount,openVaultExport,openVaultImport} from "../management.js";
   import {
     Vault,
@@ -23,6 +23,7 @@ const translateIgnis = (message, values = {}) => globalThis.IgnisI18n?.t(message
   import PopoverMenu from "../components/menu/PopoverMenu.svelte";
 
   export let vaultService;
+  const dispatch = createEventDispatcher();
 
   let vaults = [];
   let searchQuery = "";
@@ -211,7 +212,9 @@ const translateIgnis = (message, values = {}) => globalThis.IgnisI18n?.t(message
   }
 
   function onModalClose() {
-    if (pendingReload) {
+    const reload = pendingReload;
+    dispatch("close");
+    if (reload) {
       window.location.reload();
     }
   }

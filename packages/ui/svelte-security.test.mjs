@@ -24,7 +24,7 @@ function riskyForms(source) {
       else if (value && typeof value === "object") visit(value);
     }
   }
-  visit(parse(source).html);
+  visit(parse(source, {modern: false}).html);
   return found;
 }
 function components(directory) {
@@ -38,13 +38,14 @@ function components(directory) {
   });
 }
 it("keeps the UI build in browser DOM mode, outside the SSR advisory paths", () => {
-  expect(options.generate).toBe("dom");
+  expect(options.generate).toBe("client");
   const result = compile(
     "<p>{value}</p><script>export let value;</script>",
     options,
   );
   expect(result.js.code).not.toContain("create_ssr_component");
-  expect(result.js.code).toContain("SvelteComponent");
+  expect(result.js.code).toContain("svelte/internal/client");
+  expect(result.js.code).not.toContain("svelte/internal/server");
 });
 it("detects the advisory form pattern, including dynamic elements and nested blocks", () => {
   expect(

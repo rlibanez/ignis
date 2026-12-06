@@ -6,7 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- Update Astro to 7.4.14 and Archiver to 8.0.0, adapting ZIP creation and using readdir-glob 4 to remove vulnerable archive dependencies; keep Svelte 4 unchanged.
+- Migrate the UI to Svelte 5.60.2 with scoped compatibility for bridge constructors/events, native component mounting/cleanup and verified responsive forms.
+- Update Astro to 7.4.14 and Archiver to 8.0.0, adapting ZIP creation and using readdir-glob 4 to remove vulnerable archive dependencies.
 - Integrate upstream Ignis 0.9.1 and pin Obsidian to 1.15.1, preserving authenticated multi-user vaults, sharing, imports/exports and account isolation.
 - Add a dedicated Obsidian 1.15.1 editor save adapter for its promise-based save lifecycle, retaining conflict detection and recovery copies.
 - Support upstream streaming proxy responses, web embeds, browser tab titles and expanded Node/Electron shims.

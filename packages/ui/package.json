@@ -8,7 +8,7 @@
   "dependencies": {
     "@ignis/services": "*",
     "lucide-svelte": "^0.577.0",
-    "svelte": "^4.2.20"
+    "svelte": "^5.60.2"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

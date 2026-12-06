@@ -13,6 +13,7 @@ import sveltePlugin from 'esbuild-svelte';
 const repo=fileURLToPath(new URL('../',import.meta.url));
 const chrome=process.env.IGNIS_CHROME_PATH || '/opt/google/chrome/chrome';
 const mobile=process.argv.includes('--mobile');
+const insecure=process.argv.includes('--insecure');
 const viewport=process.argv.includes('--landscape')?[844,390]:process.argv.includes('--compact')?[360,800]:[390,844];
 const screenshotDirectory=process.env.IGNIS_UI_SCREENSHOTS;
 const nativeCss=process.env.IGNIS_OBSIDIAN_CSS;
@@ -27,7 +28,7 @@ const nativeCss=process.env.IGNIS_OBSIDIAN_CSS;
   if(req.url==='/overrides.css'){res.setHeader('Content-Type','text/css');return res.end(fs.readFileSync(repo+'/apps/ignis-server/server/assets/overrides.css'));}
   if(req.url==='/test-harness.js'){res.setHeader('Content-Type','text/javascript');return res.end(harness.outputFiles[0].text);}
   if(req.url==='/bundle.js'){res.setHeader('Content-Type','text/javascript');return res.end(fs.readFileSync(repo+'/packages/ui/dist/ignis-ui.js'));}
-  if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end(`<!doctype html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${nativeCss?'<link rel="stylesheet" href="/native.css">':''}<link rel="stylesheet" href="/overrides.css"></head><body class="theme-dark"><script>${mobile?"document.body.classList.add('is-mobile','is-phone');":''}window.__ignisAuth={role:'admin',logout(){}};window.__ignis_registerUI=()=>{};</script><script src="/bundle.js"></script><script src="/test-harness.js"></script></body>`);}
+  if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end(`<!doctype html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${nativeCss?'<link rel="stylesheet" href="/native.css">':''}<link rel="stylesheet" href="/overrides.css"></head><body class="theme-dark"><script>${mobile?"document.body.classList.add('is-mobile','is-phone');":''}${insecure?"Object.defineProperty(window,'isSecureContext',{value:false});":""}window.__ignisAuth={role:'admin',logout(){}};window.__ignis_registerUI=()=>{};</script><script src="/bundle.js"></script><script src="/test-harness.js"></script></body>`);}
   if(req.url==='/api/auth/session')return json({sessionId:'s',user:{id:'a',login:'alice',role:'admin'},email:'a@example.com',emailTrust:'unverified',hasLocalPassword,oidcLinked:true,passwordPolicy:{minLength:8,minSpecialChars:0},recentAuthentication:true});
   if(req.url==='/api/auth/status')return json({initialized:true,oidcAvailable:true,oidcButtonText:'Provider',passwordPolicy:{minLength:8,minSpecialChars:0}});
   if(req.url==='/api/auth/users' && req.method==='POST'){res.statusCode=400;return json({error:'Invalid user'});}
@@ -63,6 +64,11 @@ const nativeCss=process.env.IGNIS_OBSIDIAN_CSS;
   const run=async expression=>{const data=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(data.exceptionDetails)throw Error(data.exceptionDetails.exception?.description||data.exceptionDetails.text);return data.result.value;};
   await call('Runtime.enable');if(mobile)await call('Emulation.setDeviceMetricsOverride',{width:viewport[0],height:viewport[1],deviceScaleFactor:1,mobile:true});await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port});
   for(let i=0;i<100;i++){if(await run('typeof window.IgnisUI?.openAccount === "function"'))break;await new Promise(r=>setTimeout(r,100));}
+  if(insecure){
+    if(!await run(`!![...document.querySelectorAll('.header-title')].find(el=>el.textContent==='Insecure connection')`))throw Error('Svelte 5 insecure-context modal did not mount');
+    await run(`[...document.querySelectorAll('.modal-overlay button')].find(el=>el.textContent.trim()==='Continue').click()`);
+    if(!await run(`localStorage.getItem('ignis-insecure-ack')==='1'&&!document.querySelector('.modal-overlay')`))throw Error('Svelte 5 insecure-context modal did not acknowledge and unmount');
+  }
   if(errors.length)throw Error(errors.join('\n'));await run(`IgnisUI.openAccount();`);await new Promise(r=>setTimeout(r,250));
   const screenshot=async name=>{
     if(!screenshotDirectory)return;

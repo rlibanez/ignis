@@ -1,13 +1,23 @@
+import { mount, unmount, flushSync } from "svelte";
 import { vaultService } from "@ignis/services";
 import InsecureContextModal from "./components/layout/InsecureContextModal.svelte";
 
 export function showVaultManager() {
   if (document.querySelector(".vault-manager-overlay")) return;
 
-  new window.IgnisUI.VaultManager({
+  const manager = new window.IgnisUI.VaultManager({
     target: document.body,
     props: { vaultService },
   });
+  let disposed = false;
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    window.removeEventListener("ignis:auth-lost", dispose);
+    manager.$destroy();
+  };
+  manager.$on("close", dispose);
+  window.addEventListener("ignis:auth-lost", dispose, {once: true});
 }
 
 function showMessageDialog(title, message) {
@@ -92,11 +102,14 @@ function showInsecureContextModal() {
     return;
   }
 
-  const modal = new InsecureContextModal({ target: document.body });
-  modal.$on("close", () => {
-    localStorage.setItem(INSECURE_ACK_KEY, "1");
-    modal.$destroy();
+  const modal = mount(InsecureContextModal, {
+    target: document.body,
+    events: { close: () => {
+      localStorage.setItem(INSECURE_ACK_KEY, "1");
+      void unmount(modal);
+    } },
   });
+  flushSync();
 }
 
 if (typeof window !== "undefined") {

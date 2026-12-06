@@ -77,7 +77,7 @@ const translateIgnis = (message, values = {}) => globalThis.IgnisI18n?.t(message
       <form on:submit|preventDefault={() => save(login.trim(),role,null)}>
         <h3>{translateIgnis("Add member")}</h3>
         <div class="add-fields">
-          <label for="vault-access-login">{translateIgnis("Username")}<Field id="vault-access-login" bind:value={login} required minlength="3" maxlength="64" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}" autocomplete="off" disabled={busy} placeholder="{translateIgnis("Exact username")}" /></label>
+          <label for="vault-access-login">{translateIgnis("Username")}<Field id="vault-access-login" bind:value={login} required minlength="3" maxlength="64" pattern={'[a-zA-Z0-9][a-zA-Z0-9._\\-]{2,63}'} autocomplete="off" disabled={busy} placeholder="{translateIgnis("Exact username")}" /></label>
           <label for="vault-access-role">{translateIgnis("Permission")}<Field id="vault-access-role" type="select" bind:value={role} disabled={busy} options={[{value:'reader',label:translateIgnis('Read')},{value:'editor',label:translateIgnis('Read / Write')}]} /></label>
           <Button type="submit" disabled={busy || !login.trim()}>{translateIgnis("Add")}</Button>
         </div>

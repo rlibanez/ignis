@@ -1,7 +1,7 @@
 <script>
 const translateIgnis = (message, values = {}) => globalThis.IgnisI18n?.t(message, values) ?? message.replace(/\{(p\d+)\}/g, (match, key) => Object.hasOwn(values, key) ? String(values[key]) : match);
 
-  import { createEventDispatcher, onMount, onDestroy } from "svelte";
+  import { createEventDispatcher, onMount, onDestroy, mount, unmount, flushSync } from "svelte";
   import { X } from "lucide-svelte";
   import RuleSetCard from "./RuleSetCard.svelte";
   import SuggestionRow from "./SuggestionRow.svelte";
@@ -45,30 +45,25 @@ const translateIgnis = (message, values = {}) => globalThis.IgnisI18n?.t(message
   function openEditor(record, index) {
     closeEditor();
 
-    childModal = new RecordEditor({
-      // mount to settings modal to avoid focus issues
+    childModal = mount(RecordEditor, {
+      // Mount to the settings modal to preserve native focus handling.
       target: document.querySelector(".modal-container") || document.body,
       props: { record },
+      events: {
+        save: (event) => {
+          const value = event.detail;
+          commit(index < 0 ? [...items, value] : items.map((item, i) => i === index ? value : item));
+          closeEditor();
+        },
+        cancel: closeEditor,
+      },
     });
-
-    childModal.$on("save", (event) => {
-      const value = event.detail;
-
-      if (index < 0) {
-        commit([...items, value]);
-      } else {
-        commit(items.map((item, i) => (i === index ? value : item)));
-      }
-
-      closeEditor();
-    });
-
-    childModal.$on("cancel", closeEditor);
+    flushSync();
   }
 
   function closeEditor() {
     if (childModal) {
-      childModal.$destroy();
+      void unmount(childModal);
       childModal = null;
     }
   }

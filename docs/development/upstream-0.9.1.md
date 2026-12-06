@@ -95,11 +95,43 @@ idéntica a la 3.0.0, cambia la dependencia a minimatch 11 y requiere Node >=20,
 compatible con nuestra base 22.23.4. Retirar el override cuando Archiver declare
 por sí mismo la dependencia corregida.
 
-La auditoría posterior queda en un aviso moderado de Svelte. Su versión 4.2.20
-permanece sin cambios; migrarla a Svelte 5 queda fuera de esta actualización.
+La migración posterior actualiza Svelte a 5.60.2 en raíz y en `packages/ui`, sin
+copias anidadas de Svelte 4. La auditoría completa queda sin avisos conocidos.
 Se comprueban ZIP con nombres Unicode, llaves y corchetes, carpetas vacías,
 contenido pendiente y exclusión de enlaces simbólicos. Una suite verde no equivale
 a una auditoría exhaustiva de todos los complementos comunitarios.
+
+## Interfaz con Svelte 5
+
+La compilación usa `generate: "client"`, sin SSR. Los componentes internos usan
+el runtime de Svelte 5; los montajes imperativos de iconos, aviso de conexión y
+editor anidado usan `mount`/`unmount`. La configuración de componentes conserva
+la sintaxis legacy soportada por Svelte 5 para facilitar futuros merges.
+
+La API pública `window.IgnisUI` conserva constructores, `$on`, `$set`, `$destroy`
+y métodos exportados como `focus` mediante `asClassComponent` de `svelte/legacy`.
+La compatibilidad se limita a ese punto de integración con el puente y upstream;
+no se activa `compatibility.componentApi: 4` en todos los componentes.
+
+La prueba de navegador comprueba Enter en prompts, selectores reactivos, foco,
+guardado/cancelación del editor anidado y liberación de listeners al destruirlo.
+Cerrar o bloquear el Gestor de bóvedas destruye su raíz y retira el listener de
+refresco; la prueba lo reabre dos veces y comprueba que las instancias cerradas
+ya no solicitan catálogos.
+`test:management` incluye también el aviso de conexión insegura: debe montarse,
+confirmarse y desmontarse con la nueva API sin dejar la ventana presente.
+
+La matriz con Obsidian 1.15.1 compara 54 estados en cada modo: escritorio
+780×437, tableta 800×1024 y móvil 390×844. Se verifican los hosts nativo y sin
+bóveda, controles, ayudas, errores, estados ocupados y navegación, sin diferencias
+entre hosts. Se revisan capturas de formularios en los tres tamaños, y se prueban
+además móvil compacto 360×800 y horizontal 844×390.
+
+El patrón del formulario de miembros se expresa como una cadena literal para
+preservar sus cuantificadores y escapar el guion para HTML moderno. Se comprueba
+su validez con nombres permitidos y rechazados. La prueba de cambio de propietario
+espera la confirmación de las escrituras del editor y del layout antes de ejecutar
+la acción, manteniendo las protecciones de guardado.
 
 No se han publicado imágenes, creado etiquetas ni modificado datos de una
 instalación real. Los assets de Obsidian, credenciales y resultados temporales

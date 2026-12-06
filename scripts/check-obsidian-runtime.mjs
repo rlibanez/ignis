@@ -83,8 +83,8 @@ try{
  try {await bob.wait(`location.pathname==='/login'`,'ordinary owner signs out after opening the vault');}catch(error){console.error(JSON.stringify({signout:await bob.run(`({blocked:window.__ignisAuth.blocked,url:location.href,pending:window.__ignis?.writes?.snapshotPending?.().map(item=>item.path),notices:[...document.querySelectorAll('.notice')].map(el=>el.textContent)})`),errors:bob.errors}));throw error;}
  bob=await login('receiver',receiver);
  for(const [client,vault,foreign] of [[alice,owner,receiver],[bob,receiver,owner]]){
-  assert.equal(await client.run(`(async()=>{const res=await fetch('/vault-files/'+${JSON.stringify(vault.uuid)}+'/escaped.bin');return res.status;})()`),404,'authenticated attachment route rejects an escaping symlink');
-  assert.equal(await client.run(`(async()=>{const res=await fetch('/vault-files/'+${JSON.stringify(foreign.uuid)}+'/escaped.bin');return res.status;})()`),404,'attachment route does not reveal a foreign vault');
+  assert.equal(await client.run(`(async()=>{const res=await fetch('/vault-files/'+${JSON.stringify(vault.id)}+'/escaped.bin');return res.status;})()`),404,'authenticated attachment route rejects an escaping symlink');
+  assert.equal(await client.run(`(async()=>{const res=await fetch('/vault-files/'+${JSON.stringify(foreign.id)}+'/escaped.bin');return res.status;})()`),404,'attachment route does not reveal a foreign vault');
  }
  // Exercise the new proxy parser and streaming response in the full app,
  // with an administrator-only loopback exception in this temporary fixture.
