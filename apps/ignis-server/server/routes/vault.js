@@ -1,4 +1,4 @@
-const express = require("express");
+const { createRouter } = require("../async-router");
 const config = require("../config");
 const bootstrapCache = require("../cache");
 const settings = require("../settings");
@@ -6,7 +6,7 @@ const treeReconcile = require("../cache/reconcile");
 const { quiesceRegisteredVault } = require("../vault/lifecycle");
 const { sanitizeError } = require("@ignis/server-core");
 
-const router = express.Router();
+const router = createRouter();
 
 const {validVaultName:isValidVaultName}=require('../features/vaults/application/vault-name');
 const REFRESH_COOLDOWN_MS = 10 * 1000;

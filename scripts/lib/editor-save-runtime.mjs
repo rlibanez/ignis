@@ -5,6 +5,17 @@ import path from 'node:path';
 // Real native TextFileView + authenticated transport. Only the outbound fetch
 // is paused so a concurrent disk writer can deterministically win the race.
 export async function editorSaveRuntime(client, vaultDirectory) {
+ // A real disk change inside the echo suppression window must reach the vault.
+ const probe = 'External update.md';
+ const probeDisk = path.join(vaultDirectory, probe);
+ const external = 'external change immediately after save';
+ await client.run(`app.vault.create(${JSON.stringify(probe)}, 'initial').then(() => true)`);
+ assert.equal(fs.readFileSync(probeDisk, 'utf8'), 'initial');
+ fs.writeFileSync(probeDisk, external);
+ const file = `app.vault.getAbstractFileByPath(${JSON.stringify(probe)})`;
+ await client.wait(`${file}?.stat.size === ${Buffer.byteLength(external)}`, 'immediate external edit reaches Obsidian');
+ assert.equal(await client.run(`app.vault.cachedRead(${file})`), external, 'cached reads reflect the external edit');
+
  const note='Save contract.md',disk=path.join(vaultDirectory,note);
  await client.run(`(async()=>{
   const file=await app.vault.create(${JSON.stringify(note)},'baseline');

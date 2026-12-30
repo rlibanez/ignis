@@ -51,11 +51,13 @@ async function composeServer() {
     config.refreshVaults();
     disposers.push(() => {config.setVaultDirectoryAvailability(() => false);config.setRegisteredVaults(()=>({}));});
     const app = express();
+    const hostAllowlist = require('@ignis/server-core').createHostAllowlist(settings.get('allowedHosts'));
+    if (hostAllowlist) app.use(require('../host-guard').createHostGuard(hostAllowlist));
     auth.install(app);
     installRoutes({app,auth,authConfig,config,settings,writeCoalescer});
     server = http.createServer(app);
     require('../transport/http/upload-timeouts').installUploadTimeouts(server);
-    wss = setupWebSocket(server,{getVaultPath:config.getVaultPath,originAllowlist:settings.get('wsOrigins'),security:auth.wsSecurity});
+    wss = setupWebSocket(server,{hostAllowlist,getVaultPath:config.getVaultPath,originAllowlist:settings.get('wsOrigins'),security:auth.wsSecurity});
     disposers.push(() => new Promise((resolve,reject) => wss.close(error => error ? reject(error) : resolve())));
     vaultLifecycle.setWss(wss);
     disposers.push(() => vaultLifecycle.setWss(null));

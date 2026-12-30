@@ -19,6 +19,8 @@ services:
       # match these to your host user (run: id)
       - PUID=1000
       - PGID=1000
+      # Match the host name in IGNIS_PUBLIC_ORIGIN
+      - ALLOWED_HOSTS=localhost
     volumes:
       - ./vaults:/vaults
       - ./data:/app/data
@@ -69,6 +71,8 @@ Local access over `http://localhost` works as is, but reaching Ignis over your L
 - [Treat your host as a secure origin](/docs/security/remote-access/#running-without-tls) without TLS, per browser.
 
 If you make Ignis available to external networks it is highly recommended that you put [Authentication](/docs/security/authentication/) in front.
+
+If you change the public address, set `IGNIS_PUBLIC_ORIGIN` to the new origin and update [`ALLOWED_HOSTS`](/docs/security/hardening/#allowed-hosts) to match its host name.
 
 ## Configuration
 

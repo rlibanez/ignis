@@ -70,7 +70,7 @@ Immediately after the bootstrap response is applied, the client prefetches file 
 | Module               | Implementation                                                                                  |
 | -------------------- | ----------------------------------------------------------------------------------------------- |
 | `fs` / `original-fs` | HTTP transport + client-side metadata cache + 50MB LRU content cache. Full surface.             |
-| `path`               | path-browserify                                                                                 |
+| `path`               | path-browserify for POSIX paths and the Node.js implementation for `path.win32`                     |
 | `url`                | Browser URL API wrapper                                                                         |
 | `process`            | Platform/version stubs                                                                          |
 | `crypto`             | `randomBytes`, `randomUUID`, `scrypt` use Web Crypto. `createHash` produces real digests for SHA-1/SHA-256/SHA-512/MD5 via `@noble/hashes`. On plain HTTP at a non-localhost origin, where the browser withholds Web Crypto, the shim fills the gaps it safely can: `crypto.subtle.digest` via `@noble/hashes`, `randomUUID` built from `getRandomValues`; the remaining `subtle` operations reject and report. The UI shows a once-per-origin insecure-context modal, and blocked API calls raise notices. |

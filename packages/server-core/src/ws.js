@@ -24,7 +24,7 @@ function heartbeatSweep(clients) {
 }
 
 function setupWebSocket(server, opts = {}) {
-  const { getVaultPath, originAllowlist, security } = opts;
+  const { getVaultPath, originAllowlist, hostAllowlist, security } = opts;
 
   if (typeof getVaultPath !== "function") {
     throw new Error("setupWebSocket: opts.getVaultPath is required");
@@ -151,6 +151,18 @@ function setupWebSocket(server, opts = {}) {
   };
 
   wss.on("connection", (ws, req) => {
+    // Even a refused socket may receive frames while it is closing.
+    let logContext;
+    ws.on("error", (e) => {
+      if (logContext) {
+        require("./logger").emit("warn", "core.ws.socket_error", { ...logContext, errorCode: e?.code });
+      }
+    });
+    if (hostAllowlist && !hostAllowlist.allows(req.headers.host)) {
+      ws.close(4003, "Host not allowed");
+      return;
+    }
+
     if (security) {
       try {
         security.attach(ws, req);
@@ -187,7 +199,7 @@ function setupWebSocket(server, opts = {}) {
     }
 
     const vaultPath = getVaultPath(vaultId);
-    const logContext = { username: req.ignisLogUsername, vaultName: req.ignisLogVaultName, vaultId, component: "websocket" };
+    logContext = { username: req.ignisLogUsername, vaultName: req.ignisLogVaultName, vaultId, component: "websocket" };
     require("./logger").emit("info", "core.ws.connected", logContext);
 
     // isAlive is reset by each pong; the heartbeat sweep terminates sockets that miss one.
@@ -273,10 +285,6 @@ function setupWebSocket(server, opts = {}) {
       } catch (e) {
         require("./logger").emit("warn", "core.ws.handler_failed", { ...logContext, errorCode: e?.code });
       }
-    });
-
-    ws.on("error", (e) => {
-      require("./logger").emit("warn", "core.ws.socket_error", { ...logContext, errorCode: e?.code });
     });
 
     ws.on("close", () => {

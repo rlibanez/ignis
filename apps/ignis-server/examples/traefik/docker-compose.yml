@@ -12,6 +12,7 @@ services:
         max-size: "10m"
         max-file: "3"
     environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
       IGNIS_PUBLIC_ORIGIN: https://${IGNIS_HOST:?Set IGNIS_HOST}

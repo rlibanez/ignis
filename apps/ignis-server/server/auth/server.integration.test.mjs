@@ -129,9 +129,20 @@ it("protects real server routes, persists auth and does not log request secrets"
   fs.writeFileSync(path.join(root, "vaults", ".ignis-trash", "preserved", "keep"), "staged-private-marker");
   fs.symlinkSync(path.join(root, "vaults", ".ignis-trash", "preserved"), path.join(root, "vaults", "TrashAlias"));
   db.close();
-  const processState = await launch(root);
+  const processState = await launch(root, {
+    ALLOWED_HOSTS: "localhost,alias.example",
+    EXPERIMENTAL_UNSAFE_CHILD_PROCESS: "i-accept-remote-code-execution",
+    EXPERIMENTAL_UNSAFE_CHILD_PROCESS_ENV_IGNIS_PROBE: "must-not-be-exported",
+  });
   try {
     const port = await processState.ready;
+    const rejected = await request(port, "/api/auth/status", {}, { headers: { host: "other.example" } });
+    expect(rejected.status).toBe(403);
+    expect(JSON.parse(rejected.text).code).toBe("HOST_NOT_ALLOWED");
+    // The optional allowlist cannot broaden the canonical public origin.
+    const alias = await request(port, "/api/auth/status", {}, { headers: { host: "alias.example" } });
+    expect(alias.status).toBe(403);
+    expect(alias.text).not.toContain("HOST_NOT_ALLOWED");
     for (const route of [
       "/api/vault/list",
       "/api/vault/registration",
@@ -189,6 +200,9 @@ it("protects real server routes, persists auth and does not log request secrets"
     expect((await request(port, "/api/fs/readFile?vault=TrashAlias&path=keep", jar)).status).toBe(404);
     expect(fs.readFileSync(path.join(root, "vaults", ".ignis-trash", "preserved", "keep"), "utf8")).toBe("staged-private-marker");
     const createCsrf = JSON.parse((await request(port, "/api/auth/csrf", jar)).text).csrfToken;
+    expect((await request(port, "/api/exec", jar, {
+      method: "POST", headers: { "x-ignis-csrf": createCsrf }, body: {},
+    })).status).toBe(404);
     expect((await request(port, "/api/vault/rename", jar, { method: "POST", headers: { "x-ignis-csrf": createCsrf }, body: { vault: "Team", name: "Moved" } })).status).toBe(404);
     expect((await request(port, "/api/vault/remove?vault=Team", jar, { method: "DELETE", headers: { "x-ignis-csrf": createCsrf } })).status).toBe(404);
     expect((await request(port,"/api/vault/registration",jar)).status).toBe(404);
@@ -264,6 +278,7 @@ it("protects real server routes, persists auth and does not log request secrets"
     expect(ownerList[0].path).toBe(path.join(root, "vaults/normal-owner/Team"));
     const ownBoot = await request(port, `/api/bootstrap?vault=${ownUuid}`, ownerJar);
     expect(ownBoot.status).toBe(200);
+    expect(ownBoot.text).not.toMatch(/childProcessEnabled|childProcessEnv|must-not-be-exported/);
     expect(JSON.parse(ownBoot.text)).toMatchObject({ plugins: [], virtualPlugins: [] });
     expect((await request(port, `/api/fs/writeFile?vault=${ownUuid}`, ownerJar, {
       method: "POST", headers: { "x-ignis-csrf": ownerCsrf }, body: { path: "owner-note.md", content: "owner-write", expectedHash: null },

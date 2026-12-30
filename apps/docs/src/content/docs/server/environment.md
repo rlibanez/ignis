@@ -31,13 +31,16 @@ Configure the server through environment variables, set in the `environment:` bl
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `WS_ORIGINS` | unset | Comma-separated allowlist of `Origin` values (with scheme) matched exactly against the browser's request. Any origin is accepted when unset. |
+| `ALLOWED_HOSTS` | unset | Comma-separated allowlist of host names (without scheme or port) that Ignis can be reached by. Requests and WebSocket connections for any other host are refused. The public origin check still applies even when this list is empty. |
+| `WS_ORIGINS` | unset | Comma-separated allowlist of `Origin` values (with scheme) matched exactly against the browser's request. The authenticated WebSocket handshake still checks the public origin. |
 | `PROXY_ALLOW_PRIVATE_HOSTS` | unset | Comma-separated IPs or IPv4 CIDRs the cross-origin proxy may reach despite its private-address block. When unset, the proxy reaches no private host. Reopens SSRF to the listed targets. |
 
 For example:
 
 ```yaml
     environment:
+      - IGNIS_PUBLIC_ORIGIN=https://ignis.example.com
+      - ALLOWED_HOSTS=ignis.example.com
       - WS_ORIGINS=https://ignis.example.com
       - PROXY_ALLOW_PRIVATE_HOSTS=192.168.1.10,10.0.0.0/24
 ```

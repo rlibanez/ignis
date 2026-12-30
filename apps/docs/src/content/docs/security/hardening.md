@@ -3,7 +3,7 @@ title: Hardening
 description: Important security considerations.
 ---
 
-Serving Ignis in a [secure context](/docs/security/remote-access/) and putting [authentication](/docs/security/authentication/) in front are the essentials for any exposed instance. Two further settings shape the security surface, and are worth understanding before you open it up.
+Use [HTTPS](/docs/security/remote-access/) for remote access. The multi-user fork requires authentication and checks the public origin. The following settings can restrict access further.
 
 ## The cross-origin proxy
 
@@ -16,6 +16,10 @@ By default the proxy reaches any public host and rejects private, loopback, and 
 
 There is also a direct-fetch list setting that marks CORS-friendly hosts the browser fetches directly, bypassing the proxy. These requests do not pass through the server and so are not affected by the proxy's security implications.
 
+## Allowed hosts
+
+The multi-user fork checks HTTP requests and WebSocket upgrades against `IGNIS_PUBLIC_ORIGIN`. The optional [`ALLOWED_HOSTS`](/docs/server/environment/) filter accepts a comma-separated list of host names without a scheme or port. For `https://ignis.example.com`, use `ALLOWED_HOSTS=ignis.example.com`. Adding other names cannot authorize a different public origin.
+
 ## WebSocket origins
 
-Ignis pushes vault changes to open tabs over a WebSocket, and by default it accepts a connection from any origin. That means a page on another site, opened by a logged-in user, could connect to your instance. Set the environment variable [`WS_ORIGINS`](/docs/server/environment/) to the origins you serve Ignis from, and connections from anywhere else are refused.
+Ignis verifies the browser origin during the authenticated WebSocket handshake. If you also configure [`WS_ORIGINS`](/docs/server/environment/), include the exact public origin with its scheme and any non-default port.

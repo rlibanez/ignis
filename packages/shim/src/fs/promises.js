@@ -341,9 +341,18 @@ export function createFsPromises(metadataCache, contentCache, transport, filePol
       const recursive =
         typeof options === "object" ? !!options.recursive : false;
 
+      const force = typeof options === "object" ? !!options.force : false;
       const resolved = resolvePath(path);
 
-      await commitRemove(resolved, () => transport.rm(resolved, recursive));
+      try {
+        await commitRemove(resolved, () => transport.rm(resolved, recursive));
+      } catch (e) {
+        const missingPathIgnored = force && e.code === "ENOENT";
+
+        if (!missingPathIgnored) {
+          throw e;
+        }
+      }
     },
 
     async copyFile(src, dest) {

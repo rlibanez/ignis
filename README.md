@@ -7,8 +7,9 @@
 **Ignis v1.1.0** is an independent multi-user fork of
 [Nystik-gh/ignis](https://github.com/Nystik-gh/ignis). It keeps the upstream editor
 and compatibility shim, adding authentication, ownership, permissions and sharing.
-The fork has its own releases; this version is based on upstream **0.9.1** and
-is tested with **Obsidian 1.15.1**.
+The v1.1.0 release uses upstream **0.9.1**. The development branch integrates
+upstream **0.9.2**. Both use **Obsidian 1.15.1**. The multi-user fork does
+not expose server command execution or server environment variables to vault plugins.
 
 [v1.1.0 release notes](docs/releases/1.1.0.md) · [Changelog](CHANGELOG.md) ·
 [Operation and recovery](docs/architecture/operations.md) ·
@@ -148,6 +149,9 @@ in the repository or image.
 
 The defaults allow HTTP only on localhost. For production, configure HTTPS,
 `IGNIS_PUBLIC_ORIGIN` and `IGNIS_TRUSTED_PROXIES` before exposing the service.
+On the development branch, optional `ALLOWED_HOSTS` filters HTTP and WebSocket
+requests by hostname. It must include the host from `IGNIS_PUBLIC_ORIGIN`
+when set. Adding aliases cannot override the public origin check.
 An [example for an existing Traefik deployment](apps/ignis-server/examples/traefik/docker-compose.yml)
 is included; its environment values and initial setup secret must be supplied.
 
@@ -216,12 +220,12 @@ Obsidian source code, binaries and assets are not distributed with this project.
 See [LEGAL.md](LEGAL.md).
 
 <details>
-<summary>Original upstream README — Ignis 0.9.1 (expand)</summary>
+<summary>Original upstream README — Ignis 0.9.2 (expand)</summary>
 
 The following is the complete upstream README from commit
-[`5703ec8`](https://github.com/Nystik-gh/ignis/commit/5703ec8ac880e9910233fdbc5715ad7650ea1c2c).
-It describes the original project; deployment and support links in this section
-refer to upstream.
+[`3010c4d`](https://github.com/Nystik-gh/ignis/commit/3010c4dab54358e157074d3e03ef9628c4aaeaa5).
+Deployment instructions, experimental command execution and support links
+in this section refer to upstream.
 
 <section>
   <h3 align="center"><img src="images/ignis.png" alt="" width="40" height="40" align="absmiddle"> Ignis</h3>
@@ -274,6 +278,8 @@ services:
       # match these to your host user (run: id)
       - PUID=1000
       - PGID=1000
+      # add any other host name or IP you open Ignis with, such as ignis.example.com
+      - ALLOWED_HOSTS=localhost
     volumes:
       - ./vaults:/vaults
       - ./data:/app/data
@@ -298,7 +304,7 @@ Ignis currently ships as a self-hosted server, with a desktop plugin variant pla
 ## Features
 
 - Core Obsidian: editor, canvas, bases, Web viewer (see [limitations](https://ignis.thiefling.com/docs/using/limitations/#web-pages)), command palette, context menus, themes, and CSS snippets.
-- Most community plugins built on Obsidian's plugin API. Plugins needing Node native modules or `child_process` do not load.
+- Most community plugins built on Obsidian's plugin API. Plugins needing Node native modules do not load. Plugins needing `child_process` can run programs only on a server with [command execution](https://ignis.thiefling.com/docs/server/command-execution/) turned on.
 - File upload (ribbon, right-click, drag-and-drop) and download (files, or folders as ZIP).
 - Multi-vault support with create, open, switch, rename, and delete, and a different vault per browser tab.
 - Live sync between tabs over WebSocket, so edits propagate within a second.

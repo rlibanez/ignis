@@ -1,4 +1,4 @@
-const express = require("express");
+const { createRouter } = require("../async-router");
 const fs = require("fs");
 const path = require("path");
 const { ZipArchive } = require("archiver");
@@ -24,7 +24,7 @@ const {
 } = writeCoalescer;
 const bootstrapCache = require("../cache");
 
-const router = express.Router();
+const router = createRouter();
 const { permit, permitSubtree, filterTree } = require("../vault/resource-policy");
 function checkedMutation(req, action) {
   if (req.revalidateVaultFile && !req.revalidateVaultFile()) throw new Error("Resource unavailable");
@@ -33,7 +33,14 @@ function checkedMutation(req, action) {
 
 // Resolve the vault root for a request. Reads vault ID from query or body.
 function getVaultRoot(req, res) {
-  const vaultId = require("../vault/request-selection").selectRequestVault(req, config);
+  let vaultId;
+  try {
+    vaultId = require("../vault/request-selection").selectRequestVault(req, config);
+  } catch (error) {
+    if (error.code !== "INVALID_VAULT_SELECTION") throw error;
+    // An invalid selector must never fall back to the default vault.
+    vaultId = null;
+  }
   const vaultPath = vaultId && config.getVaultPath(vaultId);
 
   if (!vaultPath) {
@@ -136,6 +143,11 @@ function guardPath(req, res, source = "query") {
 
   if (p === undefined || p === null) {
     res.status(400).json({ error: "Missing path parameter", code: "EINVAL" });
+    return null;
+  }
+
+  if (typeof p !== "string") {
+    res.status(400).json({ error: "Invalid path parameter", code: "EINVAL" });
     return null;
   }
 
@@ -264,6 +276,17 @@ router.post("/writeFile", async (req, res) => {
     return;
   }
 
+  const hasEncoding = req.body.encoding != null;
+
+  if (
+    typeof req.body.content !== "string" ||
+    (hasEncoding && typeof req.body.encoding !== "string")
+  ) {
+    return res
+      .status(400)
+      .json({ error: "Invalid content parameter", code: "EINVAL" });
+  }
+
   try {
     const rel = toRelative(req._vaultRoot, resolved);
     const guarded = req.writeVaultContent && require("../features/vaults/application/vault-policy.js").classifyVaultPath(rel) === "content";
@@ -287,7 +310,7 @@ router.post("/writeFile", async (req, res) => {
       : await writeCoalesced(resolved, data, encoding);
     const buffered = getPending(resolved) !== null;
 
-    res.json({ ok: true, mtime: result.mtime, size: result.size, ...(result.etag?{etag:result.etag}:{}), ...(result.outcome?{outcome:result.outcome}:{}) });
+    res.json({ ok: true, mtime: result.mtime, size: result.size, buffered, ...(result.etag?{etag:result.etag}:{}), ...(result.outcome?{outcome:result.outcome}:{}) });
 
     applyToTree(
       req,
@@ -306,6 +329,12 @@ router.post("/appendFile", async (req, res) => {
 
   if (!resolved) {
     return;
+  }
+
+  if (typeof req.body.content !== "string") {
+    return res
+      .status(400)
+      .json({ error: "Invalid content parameter", code: "EINVAL" });
   }
 
   try {
@@ -368,6 +397,15 @@ router.post("/rename", async (req, res) => {
       .json({ error: "Missing oldPath or newPath", code: "EINVAL" });
   }
 
+  if (
+    typeof req.body.oldPath !== "string" ||
+    typeof req.body.newPath !== "string"
+  ) {
+    return res
+      .status(400)
+      .json({ error: "Invalid oldPath or newPath", code: "EINVAL" });
+  }
+
   const oldResolved = resolveVaultPath(vaultRoot, req.body.oldPath);
   const newResolved = resolveVaultPath(vaultRoot, req.body.newPath);
 
@@ -421,6 +459,12 @@ router.post("/copyFile", async (req, res) => {
     return res
       .status(400)
       .json({ error: "Missing src or dest", code: "EINVAL" });
+  }
+
+  if (typeof req.body.src !== "string" || typeof req.body.dest !== "string") {
+    return res
+      .status(400)
+      .json({ error: "Invalid src or dest", code: "EINVAL" });
   }
 
   const srcResolved = resolveVaultPath(vaultRoot, req.body.src);

@@ -57,7 +57,7 @@ Al integrar una nueva versión de upstream, actualizar `ignis.upstream` en
 ## Entorno y esquema de datos
 
 `.nvmrc` y Docker usan Node 22.23.4. La CI cubre también Node 24.22.1.
-La versión de producto `1.1.0`, la base upstream `0.9.1` y la versión del esquema
+La versión de producto `1.1.0`, la base upstream `0.9.2` en desarrollo y la versión del esquema
 SQLite `2` son identificadores independientes. El log lee `schemaVersion` del
 marcador `schema_info.version` validado al arrancar. Un mismo número de versión
 sin la estructura y checksum esperados no autoriza una migración.

@@ -1,8 +1,8 @@
-const express = require("express");
+const { createRouter } = require("../async-router");
 const { getInfo } = require("../version");
 const config = require("../config");
 
-const router = express.Router();
+const router = createRouter();
 
 // Clients display the release version.
 router.get("/", (req, res) => {

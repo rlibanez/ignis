@@ -1,4 +1,11 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  afterEach,
+} from "vitest";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import os from "node:os";
@@ -84,6 +91,12 @@ describe("getVaultPath", () => {
     expect(config.getVaultPath("constructor")).toBe(null);
     expect(config.getVaultPath("hasOwnProperty")).toBe(null);
     expect(config.getVaultPath("__proto__")).toBe(null);
+  });
+
+  it("rejects an id that is not a string", () => {
+    const config = loadConfig();
+
+    expect(config.getVaultPath(["realvault"])).toBe(null);
   });
 });
 

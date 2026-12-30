@@ -2,6 +2,7 @@ services:
   ignis:
     image: ghcr.io/rlibanez/ignis:${IGNIS_VERSION:-1.1.0}
     environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
       IGNIS_SHARE_MAX_MIB: ${IGNIS_SHARE_MAX_MIB-32}
       IGNIS_SHARE_MAX_FILES: ${IGNIS_SHARE_MAX_FILES-100}
       IGNIS_SHARE_TTL_MINUTES: ${IGNIS_SHARE_TTL_MINUTES-60}

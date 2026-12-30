@@ -9,6 +9,7 @@ const {
 } = require("./path-utils");
 const { sanitizeError } = require("./errors");
 const { creationTime } = require("./file-times");
+const { createHostAllowlist } = require("./host-allowlist");
 
 module.exports = {
   writeCoalescer,
@@ -20,4 +21,5 @@ module.exports = {
   fromVaultRel,
   sanitizeError,
   creationTime,
+  createHostAllowlist,
 };

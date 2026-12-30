@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+- Integrate upstream Ignis 0.9.2 with Obsidian 1.15.1. The multi-user fork excludes the experimental command execution bridge.
+- Detect external edits immediately after a confirmed save by comparing watcher events with the saved file's timestamp and size.
+- Reject malformed file requests and handle rejected WebSocket connections and asynchronous route errors safely.
+- Support an optional `ALLOWED_HOSTS` filter in addition to the existing public origin check.
+- Add `path.win32` and support `fs.rm` with `force` for plugin compatibility.
+
 ## [1.1.0] - 2026-12-06
 
 ### Changed
@@ -56,6 +64,28 @@ and tested with Obsidian 1.14.4. Earlier entries below describe upstream release
 - Flat/upstream vault directories are not automatically adopted. Preserve existing data and use fresh roots plus the import workflow for incompatible installations.
 - Vault ZIP exports exclude accounts, memberships and sharing permissions and do not replace a full server backup.
 - See [v1.0.0 release notes](docs/releases/1.0.0.md) for compatibility, update and rollback instructions.
+
+## [0.9.2] - Katla (2026-12-24)
+
+These entries describe upstream. The experimental command feature and its
+Obsidian Git setup guide apply only to the original project.
+
+### Added
+
+- Experimental command execution: plugins can run allowlisted binaries on the server. Disabled by default.
+- Setup guide for Obsidian Git in the docs.
+- `ALLOWED_HOSTS` environment variable: limits the host names Ignis can be reached by.
+- `path.win32` shim.
+
+### Fixed
+
+- Changes made to a note outside the browser right after saving it are no longer missed.
+
+### Security
+
+- Malformed requests and WebSocket messages no longer crash the server.
+- Scripts in HTML and SVG files opened from a vault can no longer access Ignis.
+
 ## [0.9.1] - Katla (2026-12-04)
 
 ### Added
