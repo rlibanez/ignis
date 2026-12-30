@@ -2,13 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-30
 
-- Integrate upstream Ignis 0.9.2 with Obsidian 1.15.1. The multi-user fork excludes the experimental command execution bridge.
-- Detect external edits immediately after a confirmed save by comparing watcher events with the saved file's timestamp and size.
-- Reject malformed file requests and handle rejected WebSocket connections and asynchronous route errors safely.
-- Support an optional `ALLOWED_HOSTS` filter in addition to the existing public origin check.
-- Add `path.win32` and support `fs.rm` with `force` for plugin compatibility.
+### Fixed
+
+- Detect external edits immediately after a confirmed save by comparing the timestamp and size of each file event with recent write confirmations.
+- Handle malformed paths, vault identifiers and write payloads without falling back to another vault. Forward asynchronous route errors and handle invalid WebSocket messages and connection errors.
+- Run the HTML script loading tests on a clean checkout without prebuilt browser bundles.
+- Wait for startup saves before testing the OIDC account-link error notice in the browser.
+
+### Changed
+
+- Integrate upstream Ignis 0.9.2 while keeping Obsidian 1.15.1 and identity schema 2. The multi-user fork excludes the experimental server command execution bridge.
+- Add an optional `ALLOWED_HOSTS` filter for HTTP and WebSocket requests. The existing public origin check still applies.
+- Support `path.win32` and `fs.rm` with `force` in the browser compatibility layer.
+- Refresh transitive dependencies for archive handling and documentation, including `minimatch` 11.0.31 and `parse5` 8.1.1.
+
+### Security
+
+- Resolve seven npm audit findings in the documentation build by updating the CSS selector parser and DOM utilities used by SVGO. Astro and Starlight stay at their existing versions.
+
+See the [v1.2.0 release notes](docs/releases/1.2.0.md) for upgrade and rollback instructions.
 
 ## [1.1.0] - 2026-12-06
 

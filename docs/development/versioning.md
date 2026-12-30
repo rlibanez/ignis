@@ -1,18 +1,18 @@
 # Versionado del fork
 
-La versión propia comienza en **1.1.0** y se mantiene en `package.json` y en las
+La versión actual del fork es **1.2.0** y se mantiene en `package.json` y en las
 entradas raíz de `package-lock.json`. Los paquetes privados conservan su versión
 interna. La base upstream se registra por separado en `package.json > ignis.upstream`
 (versión y repositorio). La versión de Obsidian se lee del runtime instalado.
 
 ## Versión y compilación
 
-Ignis muestra `1.1.0` en la interfaz, el registro de arranque y `/api/version`.
-Ajustes > General enlaza a la release `v1.1.0`. El Gestor de bóvedas
+Ignis muestra `1.2.0` en la interfaz, el registro de arranque y `/api/version`.
+Ajustes > General enlaza a la release `v1.2.0`. El Gestor de bóvedas
 incluye las referencias de versión a upstream y Obsidian.
 
 Cada compilación genera un sello independiente para la caché de recursos.
-Los manifiestos de plugins usan el formato SemVer `1.1.0+build`.
+Los manifiestos de plugins usan el formato SemVer `1.2.0+build`.
 
 ## Docker
 
@@ -25,7 +25,7 @@ docker compose pull ignis
 docker compose up -d
 ```
 
-El Compose principal utiliza `ghcr.io/rlibanez/ignis:${IGNIS_VERSION:-1.1.0}`.
+El Compose principal utiliza `ghcr.io/rlibanez/ignis:${IGNIS_VERSION:-1.2.0}`.
 Compose lee `.env` para resolver la etiqueta y los valores que el servicio pasa
 explícitamente mediante `environment`. Las variables del shell tienen prioridad
 en esa interpolación; `--env-file otra-ruta` permite elegir otro archivo.
@@ -37,13 +37,15 @@ El ejemplo Traefik conserva las variables derivadas de su host/proxy y su secret
 inicial en `environment`; también descarga la imagen GHCR.
 Las rutas `_FILE` deben apuntar a archivos montados dentro del contenedor.
 
-Para desarrollar o construir desde el código fuente, usar el override explícito:
+Para desarrollar o construir desde el código fuente, comprobar que
+`IGNIS_VERSION` coincide con `package.json`, especialmente con un `.env` de
+una instalación anterior. Usar el override explícito para compilar en local.
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
-Ese override construye `ignis-local:${IGNIS_VERSION:-1.1.0}`. Comprueba la versión
+Ese override construye `ignis-local:${IGNIS_VERSION:-1.2.0}`. Comprueba la versión
 contra `package.json` mediante el argumento de build. Docker ejecuta Node y npm
 dentro de la etapa de compilación. Al subir la versión del producto, actualizar
 `package.json`, su lockfile y las etiquetas por defecto de los archivos Compose.
@@ -53,15 +55,15 @@ El script `npm run docker:build` utiliza `ghcr.io/rlibanez/ignis` por defecto;
 Al integrar una nueva versión de upstream, actualizar `ignis.upstream` en
 `package.json`.
 
-
 ## Entorno y esquema de datos
 
 `.nvmrc` y Docker usan Node 22.23.4. La CI cubre también Node 24.22.1.
-La versión de producto `1.1.0`, la base upstream `0.9.2` en desarrollo y la versión del esquema
+La versión de producto `1.2.0`, la base upstream `0.9.2` y la versión del esquema
 SQLite `2` son identificadores independientes. El log lee `schemaVersion` del
 marcador `schema_info.version` validado al arrancar. Un mismo número de versión
 sin la estructura y checksum esperados no autoriza una migración.
 
-La preparación/publicación se realiza desde consola local según el
-[procedimiento de release](releasing.md), sin PR ni publicación automática.
-Consultar [las notas de v1.1.0](../releases/1.1.0.md) para actualización y rollback.
+El commit de preparación se crea en `develop`. La [PR de release](releasing.md)
+se fusiona en `main` y la etiqueta apunta al commit de fusión. La publicación
+de la imagen y la GitHub Release es manual.
+Consultar [las notas de v1.2.0](../releases/1.2.0.md) para actualización y rollback.

@@ -4,14 +4,15 @@
 
 <p align="center"><img src="docs/images/preview.webp" alt="Obsidian running in a browser through Ignis" width="560"></p>
 
-**Ignis v1.1.0** is an independent multi-user fork of
+**Ignis v1.2.0** is an independent multi-user fork of
 [Nystik-gh/ignis](https://github.com/Nystik-gh/ignis). It keeps the upstream editor
 and compatibility shim, adding authentication, ownership, permissions and sharing.
-The v1.1.0 release uses upstream **0.9.1**. The development branch integrates
-upstream **0.9.2**. Both use **Obsidian 1.15.1**. The multi-user fork does
-not expose server command execution or server environment variables to vault plugins.
+This release integrates upstream **0.9.2** and keeps **Obsidian 1.15.1**.
+It improves detection of external edits immediately after a save. The upstream
+experimental bridge for running server commands and passing environment
+variables to vault plugins is excluded from this fork.
 
-[v1.1.0 release notes](docs/releases/1.1.0.md) · [Changelog](CHANGELOG.md) ·
+[v1.2.0 release notes](docs/releases/1.2.0.md) · [Changelog](CHANGELOG.md) ·
 [Operation and recovery](docs/architecture/operations.md) ·
 [Report an issue](https://github.com/rlibanez/ignis/issues)
 
@@ -126,7 +127,7 @@ middle-click to open it in another tab.
 ```sh
 git clone git@github.com:rlibanez/ignis.git
 cd ignis
-git checkout v1.1.0
+git checkout v1.2.0
 cp .env.example .env
 ```
 
@@ -137,7 +138,7 @@ docker compose pull ignis
 docker compose up -d
 ```
 
-The root Compose file uses **`ghcr.io/rlibanez/ignis:1.1.0`**, without building
+The root Compose file uses **`ghcr.io/rlibanez/ignis:1.2.0`**, without building
 from source. The image supplies Node and npm; no host Node installation is required.
 Compose reads `.env` to resolve the image tag and the variables explicitly listed
 in the service's `environment` block. Changing the configuration requires recreating
@@ -149,7 +150,7 @@ in the repository or image.
 
 The defaults allow HTTP only on localhost. For production, configure HTTPS,
 `IGNIS_PUBLIC_ORIGIN` and `IGNIS_TRUSTED_PROXIES` before exposing the service.
-On the development branch, optional `ALLOWED_HOSTS` filters HTTP and WebSocket
+The optional `ALLOWED_HOSTS` setting filters HTTP and WebSocket
 requests by hostname. It must include the host from `IGNIS_PUBLIC_ORIGIN`
 when set. Adding aliases cannot override the public origin check.
 An [example for an existing Traefik deployment](apps/ignis-server/examples/traefik/docker-compose.yml)
@@ -169,11 +170,12 @@ See [.env.example](.env.example) for configuration and
 
 ## Updating and bringing existing vaults
 
-Upgrading this fork from v1.0.0 to v1.1.0 keeps identity schema 2 and the existing
-accounts, vault identities and sharing permissions. The editor runtime changes to
-Obsidian 1.15.1. Keep a complete backup before updating.
+Upgrading from v1.0.0 or v1.1.0 keeps identity schema 2, accounts, vault
+identities and sharing permissions. Existing deployments should set
+`IGNIS_VERSION=1.2.0` in their deployment configuration before pulling the image.
+An existing `.env` can override the Compose default.
 
-Read the [v1.1.0 compatibility and update notes](docs/releases/1.1.0.md#updating-and-compatibility)
+Read the [v1.2.0 compatibility and update notes](docs/releases/1.2.0.md#updating-and-compatibility)
 before replacing an existing installation. Back up both the identity data and vault
 files from the same stopped state, together with your deployment configuration.
 Only explicitly recognized database schemas are upgraded; incompatible databases
@@ -200,13 +202,13 @@ Use Node **22.23.4** (`.nvmrc`), or the Node **24.22.1** CI configuration:
 ```sh
 npm ci
 npm run lint
-npm test
 npm run build
+npm test
 ```
 
 See [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md),
 [versioning](docs/development/versioning.md) and the
-[local release procedure](docs/development/releasing.md).
+[release procedure with a pull request to main](docs/development/releasing.md).
 Fork issues belong in [rlibanez/ignis](https://github.com/rlibanez/ignis/issues).
 The original upstream documentation remains useful for editor features; follow
 this fork's instructions for authentication and deployment.

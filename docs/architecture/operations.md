@@ -1,12 +1,13 @@
 # Operación y recuperación del monolito
 
-Ignis 1.0.0 y 1.1.0 utilizan el esquema de identidad **2**. Las instalaciones nuevas lo
+Ignis 1.0.0, 1.1.0 y 1.2.0 utilizan el esquema de identidad **2**. Las instalaciones nuevas lo
 crean al arrancar. Se admite una migración transaccional únicamente desde el
 esquema anterior reconocido, marcado 1 o 4, con su estructura y checksum exactos;
 se añade el historial de compartición sin reconstruir eventos pasados. Cualquier
 otra base incompatible se rechaza y se conserva, sin borrado ni reset automático.
-Consultar [las notas de actualización de v1.0.0](../releases/1.0.0.md#updating-and-compatibility)
-antes de sustituir una instalación existente.
+Consultar las [instrucciones de actualización de v1.2.0](../releases/1.2.0.md#updating-and-compatibility)
+para una instalación del fork o las [notas de v1.0.0](../releases/1.0.0.md#updating-and-compatibility)
+para esquemas anteriores.
 
 Los assets privados de Obsidian se fijan en 1.15.1; no se incluyen en el repositorio
 ni en la imagen. Las vistas /setup, /login y /reset-password y la recepción Android
@@ -21,6 +22,13 @@ subred controlada de Docker mediante IGNIS_TRUSTED_PROXIES. Una IP de LAN distin
 de la IP del proxy dentro de la red Docker no identifica al proxy ante Ignis.
 No usar una subred compartida con contenedores no confiables. Los encabezados
 reenviados desde otros peers se rechazan antes de autenticar.
+
+Desde v1.2.0, `ALLOWED_HOSTS` permite filtrar las peticiones HTTP y las
+conexiones WebSocket por nombre de host. Para `IGNIS_PUBLIC_ORIGIN=https://notas.example.com`
+usar `ALLOWED_HOSTS=notas.example.com` o dejar el filtro vacío. Si se configura,
+incluir el nombre público sin esquema ni puerto. Ante un 403 con código
+`HOST_NOT_ALLOWED`, revisar la lista y la cabecera Host que conserva el proxy.
+Añadir un alias a la lista no permite eludir la validación del origen público.
 
 Arrancar desde la imagen construida con el lockfile y su Dockerfile. Esperar el
 evento estructurado server.started, no una cadena localizada. Revisar los eventos

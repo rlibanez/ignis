@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 // Drop the top-level heading and intro line, and use frontmatter instead.
 // Fix relative links to absolute.
 
-const REPO = "https://github.com/Nystik-gh/ignis/blob/main/";
+const REPO = "https://github.com/rlibanez/ignis/blob/main/";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const source = resolve(here, "../../../CHANGELOG.md");

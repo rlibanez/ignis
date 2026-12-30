@@ -1,6 +1,6 @@
 {
   "name": "ignis-monorepo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Monorepo for Ignis: a browser-based Obsidian client. Self-hosted server in apps/ignis-server; shim, UI, and shared libraries in packages/.",
   "workspaces": [
@@ -59,6 +59,10 @@
   "overrides": {
     "archiver": {
       "readdir-glob": "^4.0.0"
+    },
+    "svgo@4.1.0": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
     }
   }
 }

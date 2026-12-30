@@ -214,7 +214,11 @@ export async function managementParity({native,shell,origin,vault,mobile,notices
  await configureTablet();
  await open('account');if(dimensions)for(const client of [native,shell])await client.call('Emulation.setDeviceMetricsOverride',{width:dimensions[0],height:dimensions[1],deviceScaleFactor:1,mobile});
  await wait(`!!Array.from(document.querySelectorAll('.setting-item')).find(el=>el.querySelector('.setting-item-name')?.textContent==='OpenID Connect')`);
- await compare('account-link-provider','.modal.mod-settings .vertical-tab-content');await row('OpenID Connect');
+ await compare('account-link-provider','.modal.mod-settings .vertical-tab-content');
+ // Linking checks for pending writes before contacting the provider. Let the
+ // reloaded workspace finish its startup saves so we exercise the failed request.
+ await native.wait(`window.__ignis?.writes?.snapshotPending().length===0`,'startup saves before provider link');
+ await row('OpenID Connect');
  await wait(`Array.from(document.querySelectorAll('.notice')).some(el=>el.textContent.trim()==='Request failed')`);await both(`Array.from(document.querySelectorAll('.notice')).find(el=>el.textContent.trim()==='Request failed').dataset.parityLinkError='true'`);await compare('provider-link-error','.notice[data-parity-link-error]');
  for(const client of [native,shell])assert.equal(await client.run(`(()=>{const notice=document.querySelector('.notice[data-parity-link-error]'),r=notice.getBoundingClientRect();return !!document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('.notice')})()`),true,'Notice is above the settings layer');
  await both(`document.querySelector('.notice[data-parity-link-error]').click()`);for(const client of [native,shell])await client.wait(`!document.querySelector('.notice[data-parity-link-error]')`,'notice dismissed by click',2000);await close();

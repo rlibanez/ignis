@@ -21,7 +21,7 @@ export default defineConfig({
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/Nystik-gh/ignis",
+          href: "https://github.com/rlibanez/ignis",
         },
       ],
       customCss: ["./src/styles/theme.css"],
